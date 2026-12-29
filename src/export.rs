@@ -56,6 +56,8 @@ pub struct Plan {
 const LADDER: [(u32, u32); 4] = [(1080, 4_300), (720, 2_100), (540, 1_100), (480, 0)];
 /// Under this rate, half the images with twice the detail look better.
 const HALF_RATE_BELOW_KBPS: u32 = 1_300;
+/// For a source that barely moves. With less, x264 starts with the wrong colors.
+const LEAST_KBPS: f64 = 500.0;
 /// Part of the limit to aim for. Encoders do not hit the size exactly.
 const AIM: f64 = 0.965;
 /// Encoders spend about this much more than asked, whatever the length. In a short
@@ -95,7 +97,9 @@ impl Plan {
                 } else {
                     128.0
                 };
-                let video = (total_kbps - audio).min(source_kbps).clamp(100.0, 16_000.0);
+                let video = (total_kbps - audio)
+                    .min(source_kbps.max(LEAST_KBPS))
+                    .clamp(100.0, 16_000.0);
                 let enough = QUALITY_KBPS_1080P60 * scale;
                 if video >= enough && source_kbps > enough {
                     quality_kbps = Some(enough as u32);
@@ -116,7 +120,7 @@ impl Plan {
             }
             Profile::Original => {
                 let enough = ORIGINAL_KBPS_1080P60 * scale;
-                let video = source_kbps.min(enough.max(6_000.0)).max(500.0);
+                let video = source_kbps.min(enough.max(6_000.0)).max(LEAST_KBPS);
                 (video, if has_audio { 192.0 } else { 0.0 }, short_side, None)
             }
         };
@@ -816,8 +820,22 @@ mod tests {
         .unwrap();
         assert!(calls.load(Ordering::Relaxed));
 
-        let shown = shown_seconds(&path);
-        assert_eq!(shown.len(), 360);
+        // Not every PC has a graphics card that encodes.
+        let by_processor = folder.path().join("processor.mp4");
+        let plan = Plan::new(&pieces, DISCORD).unwrap();
+        let rate = Rate::Kbps(plan.video_kbps);
+        let cancel = AtomicBool::new(false);
+        encode(
+            &pieces,
+            &plan,
+            Encoder::Cpu,
+            rate,
+            &by_processor,
+            &cancel,
+            &|_| {},
+        )
+        .unwrap();
+
         let mut expected = Vec::new();
         for (second, images) in [
             (5, 60),
@@ -830,8 +848,16 @@ mod tests {
         ] {
             expected.extend(std::iter::repeat_n(second, images));
         }
-        let wrong: Vec<usize> = (0..360).filter(|i| shown[*i] != expected[*i]).collect();
-        assert!(wrong.is_empty(), "wrong images: {wrong:?}");
+        for path in [&path, &by_processor] {
+            let shown = shown_seconds(path);
+            assert_eq!(shown.len(), 360);
+            let wrong: Vec<usize> = (0..360).filter(|i| shown[*i] != expected[*i]).collect();
+            assert!(
+                wrong.is_empty(),
+                "{}: wrong images {wrong:?}",
+                path.display()
+            );
+        }
 
         for (second, tone) in [
             (0.4, 1800.0),

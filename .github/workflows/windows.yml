@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # rust-toolchain.toml chooses the version.
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
