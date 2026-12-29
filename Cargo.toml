@@ -1,0 +1,54 @@
+[package]
+name = "moment"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.100"
+build = "build.rs"
+description = "Cuts, splits and joins game clips, and makes them light enough for Discord"
+repository = "https://github.com/f1oRi14/moment"
+license = "MIT"
+publish = false
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+slint = { version = "=1.19.0", features = ["unstable-winit-030"] }
+rfd = "=0.18.0"
+windows = { version = "=0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Media_Audio",
+    "Win32_Media_MediaFoundation",
+    "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+] }
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+[build-dependencies]
+slint-build = "=1.19.0"
+winres = "0.1.3"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+panic = "unwind"
+strip = "symbols"
+
+[profile.dev]
+debug = 1
+
+# The preview copies every frame, which is too slow without optimization.
+[profile.dev.package.moment]
+opt-level = 3

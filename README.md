@@ -1,0 +1,94 @@
+<div align="center">
+
+<img src="assets/moment_logo.png" width="96" alt="">
+
+# moment.
+
+Cut, split and join game clips on Windows, and make them light enough for Discord.
+
+[![Release](https://img.shields.io/github/v/release/f1oRi14/moment?color=5fbf7f)](https://github.com/f1oRi14/moment/releases/latest)
+[![Build](https://github.com/f1oRi14/moment/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/f1oRi14/moment/actions/workflows/windows.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**[Download for Windows](https://github.com/f1oRi14/moment/releases/latest)** · [Leer en español](README.es.md)
+
+![The moment window](docs/screenshot.png)
+
+</div>
+
+- Free and open source. No account, ads or telemetry.
+- Portable: extract it and open it. It updates itself when you say so.
+- Exact cuts, on any image and not only on some of them.
+- Several clips can become one video.
+- Two ways to export, each with its size: **Discord**, always under 20 MB, and
+  **Original**, with the best quality.
+- It exports with NVIDIA, AMD or Intel graphics, or with the processor.
+- Your original videos are never changed or deleted.
+
+It needs Windows 10 or 11, 64-bit. Windows N also needs the Media Feature Pack.
+The window is in Spanish. So far it has been tried on a few PCs, and nobody has
+confirmed AMD or Intel graphics yet.
+
+moment is the sibling of [clipzy](https://github.com/f1oRi14/clipzy), which records the
+clips. It opens videos from anywhere: MP4, MKV, MOV, AVI, WebM and others.
+
+## Use
+
+1. Download `moment-X.Y.Z.zip` from [Releases](https://github.com/f1oRi14/moment/releases/latest),
+   extract all of it and open `moment.exe`. Windows may warn that it does not know the
+   program, because it is not signed. The `ffmpeg` folder has to stay next to it.
+2. Drop your clips on the window.
+3. Go to a moment and press `I` where the video should start and `O` where it should end.
+4. Press `Ctrl+E` to export. The new video goes to the folder of the clip, or to the one
+   you choose.
+
+| | |
+|---|---|
+| `Space` | Play and pause |
+| `←` `→` | One image back or forward; with `Shift`, one second |
+| `I` `O` | Start here, end here |
+| `Ctrl+B` | Split in two |
+| `Delete` | Take out the chosen piece, or bring it back |
+| `Ctrl+Z` `Ctrl+Shift+Z` | Undo, redo |
+| `F` | Larger or smaller video |
+| `Ctrl+E` | Export |
+
+To join clips, drag one from the list to the timeline, or press its `+`. The three dots
+of a piece move it to another place.
+
+With **Discord**, short clips take only what they need to look almost like the original.
+When that does not fit in 20 MB, moment lowers the quality, and in long videos also the
+size of the picture; it says so before exporting.
+
+A green arrow in the top-right corner means that there is a new version. Click it to
+install it. To know this, moment asks GitHub for the latest version when it starts. It
+sends nothing about you or your clips, and installs nothing until you accept.
+
+## Problems
+
+[Open an issue](https://github.com/f1oRi14/moment/issues/new/choose) with your graphics card
+and your Windows version.
+
+## Build
+
+With [Rust](https://rustup.rs) and the Visual Studio C++ build tools:
+
+```powershell
+.\scripts\get-ffmpeg.ps1
+cargo test
+.\scripts\build.ps1
+.\scripts\package.ps1
+```
+
+The first one downloads FFmpeg, which is not in the repository, and the last one makes
+the ZIP. Some tests need a real clip or the internet and only run with `-- --ignored`.
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code is organized, and
+[CONTRIBUTING.md](CONTRIBUTING.md) how to help.
+
+## License
+
+[MIT](LICENSE). The libraries, the fonts and FFmpeg have their own licenses, listed in
+[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). FFmpeg (GPL) is a separate program that
+moment runs. The window uses [Slint](https://slint.dev) under its royalty-free license,
+which asks to keep the Slint logo in the About card.

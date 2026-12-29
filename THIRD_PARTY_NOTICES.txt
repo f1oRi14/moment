@@ -1,0 +1,25 @@
+moment. uses the following third-party components. The license files are in the
+LICENSES folder of the ZIP, and that of FFmpeg in its own folder.
+
+FFmpeg
+   A separate program, not part of moment.exe, which runs it to export and to
+   read videos. Unmodified build by BtbN, under the GNU General Public License,
+   version 3, in ffmpeg/LICENSE.txt. ffmpeg/BUILD_INFO.txt says which build it
+   is. Source code: https://ffmpeg.org and
+   https://github.com/BtbN/FFmpeg-Builds
+
+Rust libraries
+   Every library inside moment.exe is listed with its license text in
+   Rust-libraries.txt. The notices of the Rust standard library are in
+   Rust-standard-library.html.
+
+Slint 1.19.0
+   The window is made with Slint, used under the Slint Royalty-free Desktop,
+   Mobile, and Web Applications License, Version 2.0. The About card shows the
+   AboutSlint widget that the license requires.
+
+Inter Display font
+   SIL Open Font License 1.1, Inter-OFL.txt.
+
+Prompt font
+   Copyright (c) 2015 Cadson Demak. SIL Open Font License 1.1, Prompt-OFL.txt.

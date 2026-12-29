@@ -1,0 +1,250 @@
+export global Theme {
+    // Not black: shadows have to be darker than what is behind them.
+    out property <color> back: #0e0e0f;
+    // Fields to fill in, sunk into the panel.
+    out property <color> well: #09090a;
+    out property <color> panel: #161618;
+    out property <color> raised: #232326;
+    out property <color> raised-hover: #2f2f33;
+    out property <color> line: #3a3a3f;
+    out property <color> piece: #3e3e44;
+    out property <color> shadow: #000000a8;
+    out property <color> deep-shadow: #000000f0;
+    // Light from above, on the edge of what stands out.
+    out property <brush> edge: @linear-gradient(180deg, #ffffff24 0%, #ffffff08 100%);
+    out property <color> text: #ededed;
+    out property <color> soft: #a5a5aa;
+    out property <color> faint: #7c7c83;
+    out property <color> strong: #ededed;
+    out property <color> on-strong: #0c0c0d;
+    // Only for good news: there is a new version.
+    out property <color> good: #4ade80;
+}
+
+// 24 x 24 outlines.
+export global Icons {
+    out property <string> plus: "M12 5v14M5 12h14";
+    out property <string> close: "M6 6l12 12M18 6L6 18";
+    out property <string> back: "M14.5 6l-6 6 6 6";
+    out property <string> next: "M9.5 6l6 6-6 6";
+    out property <string> play: "M8 5.5v13l10.5-6.5z";
+    out property <string> pause: "M9 6v12M15 6v12";
+    out property <string> undo: "M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3";
+    out property <string> redo: "M15 14l4-4-4-4M19 10h-9a5 5 0 0 0 0 10h3";
+    out property <string> split: "M12 4v16M8 8l-4 4 4 4M16 8l4 4-4 4";
+    out property <string> start: "M10 5H6v14h4M12 12h8M16.5 8.5L20 12l-3.5 3.5";
+    out property <string> end: "M14 5h4v14h-4M12 12H4M7.5 8.5L4 12l3.5 3.5";
+    out property <string> trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5";
+    out property <string> restore: "M5 12a7 7 0 1 0 2.5-5.4M5 4.5v4h4";
+    out property <string> enlarge: "M14 5h5v5M10 19H5v-5M19 5l-5.5 5.5M5 19l5.5-5.5";
+    out property <string> shrink: "M19 10h-5V5M5 14h5v5M14 10l5.5-5.5M10 14l-5.5 5.5";
+    out property <string> download: "M12 4v11M7 10.5l5 5 5-5M5 19.5h14";
+    out property <string> folder: "M4 6.5h5.5l2 2.5H20v10H4z";
+}
+
+// The hint under the mouse. The window draws it above everything else.
+export global Tip {
+    in-out property <string> text;
+    in-out property <length> x;
+    in-out property <length> y;
+}
+
+export component Icon inherits Rectangle {
+    in property <string> shape;
+    in property <color> tint: Theme.text;
+    in property <bool> filled: false;
+    width: 20px;
+    height: 20px;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.shape;
+        stroke: root.tint;
+        stroke-width: 1.6px;
+        fill: root.filled ? root.tint : transparent;
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> shape;
+    in property <string> tip;
+    in property <bool> filled: false;
+    in property <bool> enabled: true;
+    in property <length> icon-size: 20px;
+    in property <color> rest: transparent;
+    in property <color> tint: Theme.soft;
+    in property <color> tint-hover: Theme.text;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    // Only a button with a color of its own stands out.
+    property <bool> solid: root.rest != transparent;
+    background: touch.has-hover && root.enabled ? Theme.raised : root.rest;
+    border-width: root.solid ? 1px : 0px;
+    border-color: Theme.edge;
+    drop-shadow-blur: root.solid ? 10px : 0px;
+    drop-shadow-offset-y: root.solid ? 3px : 0px;
+    drop-shadow-color: root.solid ? Theme.shadow : transparent;
+    animate background { duration: 90ms; }
+    accessible-role: button;
+    accessible-label: root.tip;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        width: root.icon-size;
+        height: root.icon-size;
+        shape: root.shape;
+        filled: root.filled;
+        tint: !root.enabled ? Theme.line : touch.has-hover ? root.tint-hover : root.tint;
+    }
+    touch := TouchArea {
+        clicked => {
+            Tip.text = "";
+            if (root.enabled) { root.clicked(); }
+        }
+        changed has-hover => {
+            if (!self.has-hover) { Tip.text = ""; }
+        }
+    }
+    Timer {
+        interval: 450ms;
+        running: touch.has-hover && !touch.pressed && Tip.text != root.tip;
+        triggered => {
+            Tip.x = root.absolute-position.x + root.width / 2;
+            Tip.y = root.absolute-position.y;
+            Tip.text = root.tip;
+        }
+    }
+}
+
+// All the text goes through here. Slint draws some letters one pixel higher when
+// a Text of its own size is also told to center itself, so it is centered from
+// outside, on whole pixels.
+export component Label inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: Theme.text;
+    in property <length> size: 12px;
+    in property <int> weight: 600;
+    in property <bool> centered: true;
+    min-width: 0px;
+    preferred-width: ceil(content.preferred-width / 1px) * 1px + 1px;
+    min-height: content.preferred-height;
+    preferred-height: content.preferred-height;
+    content := Text {
+        x: root.centered ? max(0px, round((root.width - self.width) / 2 / 1px) * 1px) : 0px;
+        y: round((root.height - self.height) / 2 / 1px) * 1px;
+        width: min(root.width, ceil(self.preferred-width / 1px) * 1px + 1px);
+        text: root.text;
+        color: root.tint;
+        font-size: root.size;
+        font-weight: root.weight;
+        letter-spacing: 0.3px;
+        overflow: elide;
+    }
+}
+
+// The name of the app, with the same letters as clipzy.
+export component Wordmark inherits Rectangle {
+    in property <length> size;
+    // The middle of the letters, which is lower than the middle of the text.
+    out property <length> middle: root.size * 0.79;
+    callback clicked();
+    width: ceil(name.preferred-width / 1px) * 1px;
+    height: ceil(name.preferred-height / 1px) * 1px;
+    name := Text {
+        y: 0px;
+        text: "moment.";
+        color: #f7f7f7;
+        font-family: "Prompt";
+        font-size: root.size;
+        font-weight: 700;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> strong: false;
+    callback clicked();
+    height: 36px;
+    min-width: label.preferred-width + 34px;
+    horizontal-stretch: 0;
+    border-radius: 10px;
+    background: root.strong ? (touch.has-hover ? #ffffff : Theme.strong)
+        : (touch.has-hover ? Theme.raised-hover : Theme.raised);
+    animate background { duration: 90ms; }
+    border-width: 1px;
+    border-color: Theme.edge;
+    drop-shadow-blur: 10px;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    label := Label {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        tint: root.strong ? Theme.on-strong : Theme.text;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+// A few options, one of them chosen. Each can have a detail below its name.
+export component Choice inherits Rectangle {
+    in property <[string]> options;
+    in property <[string]> details;
+    in property <int> chosen;
+    callback choose(int);
+    property <bool> tall: root.details.length > 0;
+    height: root.tall ? 58px : 36px;
+    border-radius: 10px;
+    background: Theme.well;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 3px;
+        for option[index] in root.options: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 8px;
+            background: index == root.chosen ? Theme.strong : touch.has-hover ? Theme.raised : transparent;
+            animate background { duration: 90ms; }
+            accessible-role: button;
+            accessible-label: root.tall ? option + " " + root.details[index] : option;
+            accessible-checked: index == root.chosen;
+            accessible-action-default => { root.choose(index); }
+            Label {
+                y: root.tall ? 8px : 0px;
+                width: 100%;
+                height: root.tall ? 18px : parent.height;
+                text: option;
+                tint: index == root.chosen ? Theme.on-strong : Theme.soft;
+            }
+            if root.tall: Label {
+                y: 27px;
+                width: 100%;
+                height: 16px;
+                text: root.details[index];
+                size: 11px;
+                tint: index == root.chosen ? Theme.line : Theme.soft;
+            }
+            touch := TouchArea { clicked => { root.choose(index); } }
+        }
+    }
+}
+
+export component Line inherits HorizontalLayout {
+    in property <string> label;
+    height: 36px;
+    spacing: 12px;
+    Label {
+        width: 68px;
+        text: root.label;
+        tint: Theme.soft;
+        size: 11px;
+        centered: false;
+    }
+    @children
+}

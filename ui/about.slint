@@ -1,0 +1,47 @@
+import { AboutSlint, Palette } from "std-widgets.slint";
+import { Label, Theme } from "parts.slint";
+
+// The Slint license asks for its mark in a window like this one.
+export component About inherits Rectangle {
+    in property <string> version;
+    callback close();
+    background: #000000b0;
+    init => { Palette.color-scheme = ColorScheme.dark; }
+    TouchArea { clicked => { root.close(); } }
+    Rectangle {
+        width: 300px;
+        height: 330px;
+        border-radius: 14px;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.edge;
+        drop-shadow-blur: 48px;
+        drop-shadow-offset-y: 16px;
+        drop-shadow-color: Theme.deep-shadow;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 6px;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                Image {
+                    width: 64px;
+                    height: 64px;
+                    source: @image-url("../assets/moment_logo.png");
+                }
+            }
+            Text {
+                horizontal-alignment: center;
+                text: "moment.";
+                color: Theme.text;
+                font-family: "Prompt";
+                font-size: 24px;
+                font-weight: 700;
+            }
+            Label { text: root.version + "  ·  FIORI"; tint: Theme.soft; }
+            Rectangle { height: 12px; }
+            AboutSlint { height: 110px; }
+            Label { text: "USA FFMPEG (GPL)"; tint: Theme.faint; size: 11px; }
+        }
+    }
+}

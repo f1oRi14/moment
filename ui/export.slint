@@ -1,0 +1,151 @@
+import { Button, Choice, Icon, Icons, Label, Line, Theme } from "parts.slint";
+
+export enum ExportStep { none, setup, running, done, failed }
+
+export component ExportPanel inherits Rectangle {
+    in property <ExportStep> step;
+    in property <bool> discord;
+    // What each option would weigh.
+    in property <[string]> weights;
+    in-out property <string> name;
+    in property <string> folder;
+    in property <float> progress;
+    in property <string> detail;
+    in property <string> file;
+    callback choose-profile(bool);
+    callback choose-folder();
+    callback accept();
+    callback cancel();
+    callback open-video();
+    callback open-folder();
+    public function start() { field.focus(); }
+
+    width: 400px;
+    height: body.preferred-height;
+    border-radius: 14px;
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.edge;
+    drop-shadow-blur: 48px;
+    drop-shadow-offset-y: 16px;
+    drop-shadow-color: Theme.deep-shadow;
+    // Clicks here do not reach what is behind.
+    TouchArea { }
+
+    body := VerticalLayout {
+        padding: 20px;
+        spacing: 10px;
+
+        if root.step == ExportStep.setup: Choice {
+            options: ["DISCORD", "ORIGINAL"];
+            details: root.weights;
+            chosen: root.discord ? 0 : 1;
+            choose(index) => { root.choose-profile(index == 0); }
+        }
+        if root.step == ExportStep.setup: Line {
+            label: "CARPETA";
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 9px;
+                background: folder-touch.has-hover ? Theme.raised : Theme.well;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    Label {
+                        text: root.folder;
+                        weight: 500;
+                        size: 13px;
+                        centered: false;
+                        horizontal-stretch: 1;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Icon { width: 17px; height: 17px; shape: Icons.folder; tint: Theme.soft; }
+                    }
+                }
+                folder-touch := TouchArea { clicked => { root.choose-folder(); } }
+            }
+        }
+        // Always there, so the window can put the cursor in it.
+        Rectangle {
+            height: root.step == ExportStep.setup ? 36px : 0px;
+            visible: root.step == ExportStep.setup;
+            Line {
+                width: 100%;
+                label: "NOMBRE";
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 9px;
+                    background: Theme.well;
+                    border-width: 1px;
+                    border-color: field.has-focus ? Theme.faint : Theme.well;
+                    clip: true;
+                    field := TextInput {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        height: 100%;
+                        text <=> root.name;
+                        enabled: root.step == ExportStep.setup;
+                        color: Theme.text;
+                        selection-background-color: Theme.faint;
+                        selection-foreground-color: #ffffff;
+                        font-size: 13px;
+                        single-line: true;
+                        vertical-alignment: center;
+                        accessible-label: "NOMBRE";
+                        accepted => { root.accept(); }
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) {
+                                root.cancel();
+                                return EventResult.accept;
+                            }
+                            return EventResult.reject;
+                        }
+                    }
+                }
+            }
+        }
+        if root.step == ExportStep.setup: HorizontalLayout {
+            spacing: 10px;
+            Button { text: "CANCELAR"; horizontal-stretch: 1; clicked => { root.cancel(); } }
+            Button { text: "EXPORTAR"; strong: true; horizontal-stretch: 1; clicked => { root.accept(); } }
+        }
+
+        if root.step != ExportStep.setup: Label {
+            text: root.step == ExportStep.done ? "LISTO" : root.step == ExportStep.failed ? "NO SE EXPORTÓ"
+                : round(root.progress * 100) + "%";
+            size: 22px;
+        }
+        if root.step == ExportStep.done: Label {
+            text: root.file;
+            weight: 500;
+            size: 13px;
+        }
+        if root.step == ExportStep.running: Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.raised;
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.progress;
+                height: 100%;
+                border-radius: 3px;
+                background: Theme.strong;
+                animate width { duration: 400ms; }
+            }
+        }
+        if root.step != ExportStep.setup: Label {
+            text: root.detail;
+            tint: Theme.soft;
+        }
+        if root.step == ExportStep.running: Button { text: "CANCELAR"; clicked => { root.cancel(); } }
+        if root.step == ExportStep.failed: Button { text: "CERRAR"; clicked => { root.cancel(); } }
+        if root.step == ExportStep.done: HorizontalLayout {
+            spacing: 10px;
+            Button { text: "VER VIDEO"; horizontal-stretch: 1; clicked => { root.open-video(); } }
+            Button { text: "CARPETA"; horizontal-stretch: 1; clicked => { root.open-folder(); } }
+            Button { text: "CERRAR"; strong: true; horizontal-stretch: 1; clicked => { root.cancel(); } }
+        }
+    }
+}

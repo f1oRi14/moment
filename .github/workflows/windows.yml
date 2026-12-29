@@ -1,0 +1,18 @@
+name: windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml chooses the version.
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: .\scripts\get-ffmpeg.ps1
+      - run: cargo test --locked
+      - run: .\scripts\build.ps1

@@ -1,0 +1,11 @@
+name: Idea
+description: Una idea para moment. Podés escribir en español o en inglés.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like moment to do? / ¿Qué te gustaría que haga?
+      description: Tell also when you would use it. / Contá también cuándo lo usarías.
+    validations:
+      required: true

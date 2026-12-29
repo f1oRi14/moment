@@ -1,0 +1,263 @@
+import { Label, Theme } from "parts.slint";
+
+export struct PieceItem {
+    // Parts of the whole timeline, from 0 to 1.
+    start: float,
+    length: float,
+    kept: bool,
+    label: string,
+    thumb: image,
+    // 24 images along the whole video, side by side. Empty until they are ready.
+    strip: image,
+    // Where the piece starts in its video and how long that video is, in the
+    // same parts as above.
+    from: float,
+    whole: float,
+}
+
+// Images of the video along a piece. Each one stays at its moment of the video,
+// so trimming uncovers or hides them and does not move them.
+component Film inherits Rectangle {
+    in property <image> strip;
+    in property <length> from;
+    in property <length> whole;
+    property <int> count: 24;
+    property <length> step: 92px;
+    property <int> first: floor(root.from / root.step);
+    for n in floor(root.width / root.step) + 2: Image {
+        property <int> place: root.first + n;
+        property <int> shown: max(0, min(root.count - 1, floor((self.place + 0.5) * root.step / root.whole * root.count)));
+        x: self.place * root.step - root.from;
+        width: root.step - 1px;
+        height: 100%;
+        source: root.strip;
+        source-clip-x: self.shown * root.strip.width / root.count;
+        source-clip-width: root.strip.width / root.count;
+        source-clip-height: root.strip.height;
+        image-fit: cover;
+    }
+}
+
+// One edge of the selected piece.
+component Edge inherits TouchArea {
+    in property <length> origin;
+    in property <length> span;
+    callback begin();
+    callback drag(float);
+    callback finish();
+    y: 18px;
+    height: 48px;
+    mouse-cursor: ew-resize;
+    pointer-event(event) => {
+        if (event.button != PointerEventButton.left) { return; }
+        if (event.kind == PointerEventKind.down) { root.begin(); }
+        if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { root.finish(); }
+    }
+    moved => {
+        // The other buttons also get here, but they do not drag.
+        if (!self.pressed) { return; }
+        root.drag(max(0, min(1, (self.absolute-position.x + self.mouse-x - root.origin) / root.span)));
+    }
+}
+
+export component Timeline inherits Rectangle {
+    in property <[PieceItem]> pieces;
+    in property <int> selected;
+    in property <float> playhead;
+    in property <bool> drop-ready;
+    in property <int> move-target: -1;
+    callback scrub(float);
+    callback scrub-end();
+    callback edge-begin();
+    callback edge(bool, float);
+    callback edge-end();
+    callback move-over(float);
+    callback move-drop();
+
+    property <bool> has-selected: root.selected >= 0 && root.selected < root.pieces.length;
+    property <length> left: root.has-selected ? root.pieces[root.selected].start * root.width : 0px;
+    property <length> right: root.has-selected
+        ? (root.pieces[root.selected].start + root.pieces[root.selected].length) * root.width : 0px;
+    property <length> size: root.right - root.left;
+    property <bool> can-trim: root.has-selected && root.pieces[root.selected].kept;
+    height: 76px;
+
+    pure function part(x: length) -> float {
+        return max(0, min(1, x / root.width));
+    }
+
+    for piece[index] in root.pieces: Rectangle {
+        x: piece.start * root.width + 1px;
+        y: 14px;
+        width: max(2px, piece.length * root.width - 2px);
+        height: 52px;
+        border-radius: min(7px, self.width / 2);
+        clip: true;
+        background: piece.kept ? Theme.piece : Theme.panel;
+        // What was taken out lies flat.
+        drop-shadow-blur: piece.kept ? 10px : 0px;
+        drop-shadow-offset-y: piece.kept ? 4px : 0px;
+        drop-shadow-color: piece.kept ? Theme.shadow : transparent;
+        if piece.kept && piece.strip.width > 0: Film {
+            width: 100%;
+            height: 100%;
+            strip: piece.strip;
+            from: piece.from * root.width;
+            whole: piece.whole * root.width;
+            opacity: index == root.selected ? 0.75 : 0.5;
+            animate opacity { duration: 120ms; }
+        }
+        if piece.kept && piece.strip.width == 0 && self.width > 40px: Image {
+            x: 0px;
+            width: min(92px, parent.width);
+            height: 100%;
+            source: piece.thumb;
+            image-fit: cover;
+            opacity: 0.45;
+        }
+        if self.width > 60px: Rectangle {
+            x: 10px;
+            y: 30px;
+            width: label.preferred-width + 8px;
+            height: 17px;
+            border-radius: 5px;
+            background: piece.kept ? #0c0c0db0 : transparent;
+            label := Text {
+                y: 1px;
+                text: piece.label;
+                color: piece.kept ? Theme.text : Theme.faint;
+                font-size: 11px;
+            }
+        }
+        Rectangle {
+            border-radius: parent.border-radius;
+            border-width: 1px;
+            border-color: piece.kept ? Theme.edge : Theme.raised;
+            background: index == root.move-target ? #ffffff30 : transparent;
+        }
+    }
+
+    TouchArea {
+        pointer-event(event) => {
+            if (event.button != PointerEventButton.left) { return; }
+            if (event.kind == PointerEventKind.down) {
+                root.scrub(root.part(self.mouse-x));
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                root.scrub-end();
+            }
+        }
+        moved => { if (self.pressed) { root.scrub(root.part(self.mouse-x)); } }
+    }
+
+    if root.has-selected: Rectangle {
+        x: root.left;
+        y: 13px;
+        width: root.size;
+        height: 54px;
+        border-radius: min(8px, self.width / 2);
+        border-width: 2px;
+        border-color: root.can-trim ? Theme.strong : Theme.faint;
+    }
+    if root.can-trim && root.size > 26px: Rectangle {
+        x: root.left + 5px;
+        y: 29px;
+        width: 4px;
+        height: 22px;
+        border-radius: 1.5px;
+        background: from.has-hover || from.pressed ? #ffffff : #e0e0e4;
+        drop-shadow-blur: 5px;
+        drop-shadow-color: #000000;
+    }
+    if root.can-trim && root.size > 26px: Rectangle {
+        x: root.right - 9px;
+        y: 29px;
+        width: 4px;
+        height: 22px;
+        border-radius: 1.5px;
+        background: to.has-hover || to.pressed ? #ffffff : #e0e0e4;
+        drop-shadow-blur: 5px;
+        drop-shadow-color: #000000;
+    }
+
+    Rectangle {
+        x: max(0px, min(root.width - 2px, root.playhead * root.width - 1px));
+        y: 4px;
+        width: 2px;
+        height: 68px;
+        background: #ffffff;
+        visible: root.pieces.length > 0;
+        drop-shadow-blur: 6px;
+        drop-shadow-color: Theme.deep-shadow;
+        Rectangle {
+            x: -4px;
+            y: 0px;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: #ffffff;
+        }
+    }
+
+    from := Edge {
+        origin: root.absolute-position.x;
+        span: root.width;
+        x: root.left - 4px;
+        width: root.can-trim ? min(14px, root.size / 3 + 4px) : 0px;
+        begin => { root.edge-begin(); }
+        drag(part) => { root.edge(true, part); }
+        finish => { root.edge-end(); }
+    }
+    to := Edge {
+        origin: root.absolute-position.x;
+        span: root.width;
+        x: root.right + 4px - self.width;
+        width: from.width;
+        begin => { root.edge-begin(); }
+        drag(part) => { root.edge(false, part); }
+        finish => { root.edge-end(); }
+    }
+
+    // Moves the piece to another place.
+    grip-area := Rectangle {
+        visible: root.can-trim && root.pieces.length > 1 && root.size > 60px;
+        x: (root.left + root.right) / 2 - self.width / 2;
+        y: 17px;
+        width: 30px;
+        height: 14px;
+        border-radius: 7px;
+        background: grip.has-hover || grip.pressed ? #ffffff : #e0e0e4;
+        drop-shadow-blur: 5px;
+        drop-shadow-color: #000000;
+        HorizontalLayout {
+            alignment: center;
+            spacing: 3px;
+            for dot in 3: VerticalLayout {
+                alignment: center;
+                Rectangle { width: 3px; height: 3px; border-radius: 1.5px; background: Theme.back; }
+            }
+        }
+        grip := TouchArea {
+            enabled: grip-area.visible;
+            mouse-cursor: grab;
+            moved => {
+                if (!self.pressed) { return; }
+                root.move-over(root.part(self.absolute-position.x + self.mouse-x - root.absolute-position.x));
+            }
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                    root.move-drop();
+                }
+            }
+        }
+    }
+
+    if root.drop-ready: Rectangle {
+        y: 10px;
+        height: 60px;
+        border-radius: 9px;
+        border-width: 2px;
+        border-color: Theme.strong;
+        background: #0c0c0dcc;
+        Label { text: "SOLTÁ PARA UNIR"; }
+    }
+}

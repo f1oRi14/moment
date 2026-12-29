@@ -1,0 +1,502 @@
+import "../assets/fonts/InterDisplay-Medium.otf";
+import "../assets/fonts/InterDisplay-SemiBold.otf";
+import "../assets/fonts/Prompt-Bold.ttf";
+import { About } from "about.slint";
+import { Button, Icon, IconButton, Icons, Label, Theme, Tip, Wordmark } from "parts.slint";
+import { DropHint } from "start.slint";
+import { ClipItem, ClipList } from "clips.slint";
+import { PieceItem, Timeline } from "timeline.slint";
+import { ExportPanel, ExportStep } from "export.slint";
+import { UpdatePanel, UpdateStep } from "update.slint";
+
+export { ClipItem, PieceItem, ExportStep, UpdateStep }
+
+export component MainWindow inherits Window {
+    title: "moment.";
+    icon: @image-url("../assets/moment_logo.png");
+    background: Theme.back;
+    default-font-family: "Inter Display";
+    preferred-width: 1180px;
+    preferred-height: 780px;
+    min-width: 960px;
+    min-height: 560px;
+
+    in property <[ClipItem]> clips;
+    in property <int> active: -1;
+    in property <image> picture;
+    in property <[PieceItem]> pieces;
+    in property <int> selected: -1;
+    in property <float> playhead;
+    in property <int> move-target: -1;
+    in property <bool> playing;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <bool> selected-kept: true;
+    in property <string> time;
+    in property <string> total;
+    in property <string> message;
+    in property <bool> loading;
+    in property <bool> hovering;
+    in property <string> version;
+    in property <bool> large;
+    in property <string> export-file;
+
+    in property <ExportStep> export-step: ExportStep.none;
+    in property <bool> export-discord: true;
+    in property <[string]> export-weights;
+    in-out property <string> export-name;
+    in property <string> export-folder;
+    in property <float> export-progress;
+    in property <string> export-detail;
+
+    // The newer version that can be downloaded, if there is one.
+    in property <string> update-version;
+    in property <UpdateStep> update-step: UpdateStep.none;
+    in property <bool> update-unsaved;
+    in property <float> update-progress;
+    in property <string> update-detail;
+
+    callback add-videos();
+    callback join-videos();
+    callback open-clip(int);
+    callback remove-clip(int);
+    callback join-clip(int);
+    callback play-pause();
+    callback step(bool);
+    callback jump(int);
+    callback trim-start();
+    callback trim-end();
+    callback split();
+    callback toggle-piece();
+    callback shift-piece(bool);
+    callback delete-pressed();
+    callback enlarge();
+    callback undo();
+    callback redo();
+    callback scrub(float);
+    callback scrub-end();
+    callback edge-begin();
+    callback edge(bool, float);
+    callback edge-end();
+    callback move-over(float);
+    callback move-drop();
+    callback export-open();
+    callback export-profile(bool);
+    callback export-choose-folder();
+    callback export-accept();
+    callback export-cancel();
+    callback export-open-video();
+    callback export-open-folder();
+    callback update-open();
+    callback update-accept();
+    callback update-cancel();
+
+    property <bool> about: false;
+    property <bool> has-video: root.active >= 0;
+    property <int> dragged: -1;
+    property <length> drag-x;
+    property <length> drag-y;
+    property <bool> over-timeline: root.dragged >= 0 && root.has-video
+        && root.drag-y > timeline.absolute-position.y - 10px;
+
+    changed export-step => {
+        if (root.export-step == ExportStep.setup) { panel.start(); } else { keys.focus(); }
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (root.about) {
+                root.about = false;
+                return accept;
+            }
+            if (root.export-step != ExportStep.none) {
+                if (event.text == Key.Escape) { root.export-cancel(); }
+                return accept;
+            }
+            if (root.update-step != UpdateStep.none) {
+                if (event.text == Key.Escape) { root.update-cancel(); }
+                return accept;
+            }
+            if (event.modifiers.control) {
+                if (event.text == "o") { root.add-videos(); return accept; }
+                if (event.text == "b") { root.split(); return accept; }
+                if (event.text == "e") { root.export-open(); return accept; }
+                if (event.text == "y") { root.redo(); return accept; }
+                if (event.text == "z" && !event.modifiers.shift) { root.undo(); return accept; }
+                if (event.text == "z" || event.text == "Z") { root.redo(); return accept; }
+                if (event.text == Key.LeftArrow) { root.shift-piece(false); return accept; }
+                if (event.text == Key.RightArrow) { root.shift-piece(true); return accept; }
+                return reject;
+            }
+            if (event.text == " ") {
+                if (!event.repeat) { root.play-pause(); }
+                return accept;
+            }
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                if (event.modifiers.shift) {
+                    root.jump(event.text == Key.LeftArrow ? -1 : 1);
+                } else {
+                    root.step(event.text == Key.RightArrow);
+                }
+                return accept;
+            }
+            if (event.text == "i" || event.text == "I") { root.trim-start(); return accept; }
+            if (event.text == "o" || event.text == "O") { root.trim-end(); return accept; }
+            if (event.text == "f" || event.text == "F") { root.enlarge(); return accept; }
+            if (event.text == Key.Delete) { root.delete-pressed(); return accept; }
+            return reject;
+        }
+
+        // With nothing open there is only an invitation. The tools come with the first clip.
+        if !root.has-video: VerticalLayout {
+            alignment: center;
+            spacing: 22px;
+            Rectangle {
+                height: 100px;
+                Wordmark {
+                    x: round((parent.width - self.width) / 2 / 1px) * 1px;
+                    y: 0px;
+                    size: 72px;
+                    clicked => { root.about = true; }
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                VerticalLayout {
+                    spacing: 12px;
+                    Button {
+                        width: 180px;
+                        height: 42px;
+                        text: root.loading ? "ABRIENDO…" : "ABRIR VIDEOS";
+                        strong: true;
+                        clicked => { if (!root.loading) { root.add-videos(); } }
+                    }
+                    DropHint { hovering: root.hovering; }
+                }
+            }
+        }
+
+        if !root.has-video: Label {
+            y: parent.height - self.height - 22px;
+            width: 100%;
+            height: 16px;
+            text: "created by fiori.";
+            tint: Theme.faint;
+        }
+
+        editor := VerticalLayout {
+            visible: root.has-video;
+            opacity: root.has-video ? 1 : 0;
+            animate opacity { duration: 220ms; easing: ease-out; }
+            padding: 14px;
+            padding-top: 14px;
+            padding-bottom: 8px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    // Over the shadow of the video.
+                    z: 1;
+                    width: 132px;
+                    spacing: 10px;
+                    add := Rectangle {
+                        height: 38px;
+                        border-radius: 10px;
+                        background: add-touch.has-hover ? Theme.raised-hover : Theme.raised;
+                        animate background { duration: 90ms; }
+                        border-width: 1px;
+                        border-color: Theme.edge;
+                        drop-shadow-blur: 10px;
+                        drop-shadow-offset-y: 3px;
+                        drop-shadow-color: Theme.shadow;
+                        accessible-role: button;
+                        accessible-label: "Abrir videos";
+                        accessible-action-default => { root.add-videos(); }
+                        Icon { shape: Icons.plus; }
+                        add-touch := TouchArea { clicked => { root.add-videos(); } }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        ClipList {
+                            margin: 10px;
+                            x: -self.margin;
+                            width: parent.width + 2 * self.margin;
+                            height: 100%;
+                            clips: root.clips;
+                            active: root.active;
+                            open(index) => { root.open-clip(index); }
+                            remove(index) => { root.remove-clip(index); }
+                            join(index) => { root.join-clip(index); }
+                            drag(index, x, y) => {
+                                root.drag-x = x;
+                                root.drag-y = y;
+                                root.dragged = index;
+                            }
+                            drag-cancel => { root.dragged = -1; }
+                            drop(index) => {
+                                if (root.over-timeline) { root.join-clip(index); }
+                                root.dragged = -1;
+                            }
+                        }
+                    }
+                    Label {
+                        text: root.clips.length + (root.clips.length == 1 ? " CLIP" : " CLIPS");
+                        height: 14px;
+                        tint: Theme.faint;
+                        size: 11px;
+                    }
+                }
+
+                area := Rectangle {
+                    horizontal-stretch: 1;
+                    property <float> shape: root.picture.width > 0 ? root.picture.width / root.picture.height : 16 / 9;
+                    property <float> part: root.large ? 1 : 0.72;
+                    animate part { duration: 180ms; easing: ease-out; }
+                    // The name goes over the video, and leaves when the video needs the room.
+                    property <length> head: root.large ? 0px : 88px;
+                    animate head { duration: 180ms; easing: ease-out; }
+                    Wordmark {
+                        x: round((area.width - self.width) / 2 / 1px) * 1px;
+                        // Halfway between the edge of the window and the video.
+                        y: round(((video.y - editor.padding-top) / 2 - self.middle) / 1px) * 1px;
+                        size: 72px;
+                        visible: !root.large;
+                        clicked => { root.about = true; }
+                    }
+                    video := Rectangle {
+                        width: round(min(area.width * area.part, area.height * area.part * area.shape) / 1px) * 1px;
+                        height: round(self.width / area.shape / 1px) * 1px;
+                        x: round((area.width - self.width) / 2 / 1px) * 1px;
+                        y: round((area.head + (area.height - area.head - self.height) * (root.large ? 0.5 : 0.35)) / 1px) * 1px;
+                        background: #000000;
+                        border-radius: 12px;
+                        clip: true;
+                        drop-shadow-blur: 44px;
+                        drop-shadow-offset-y: 14px;
+                        drop-shadow-color: Theme.deep-shadow;
+                        Image {
+                            width: 100%;
+                            height: 100%;
+                            source: root.picture;
+                            image-fit: contain;
+                        }
+                        Rectangle {
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: Theme.edge;
+                        }
+                        TouchArea {
+                            clicked => { root.play-pause(); }
+                            double-clicked => { root.enlarge(); }
+                        }
+                    }
+                }
+            }
+
+            bar := Rectangle {
+                height: 40px;
+                Label {
+                    x: 2px;
+                    width: 56px;
+                    text: root.time;
+                    size: 13px;
+                    centered: false;
+                }
+                Label {
+                    x: 58px;
+                    width: 80px;
+                    text: "/  " + root.total;
+                    tint: Theme.faint;
+                    size: 13px;
+                    centered: false;
+                }
+                HorizontalLayout {
+                    x: round((bar.width - self.width) / 2 / 1px) * 1px;
+                    width: 156px;
+                    alignment: center;
+                    spacing: 6px;
+                    padding-top: 2px;
+                    IconButton { shape: Icons.back; tip: "CUADRO ANTERIOR  ←"; clicked => { root.step(false); } }
+                    IconButton {
+                        shape: root.playing ? Icons.pause : Icons.play;
+                        filled: !root.playing;
+                        icon-size: 26px;
+                        tip: root.playing ? "PAUSA  ESPACIO" : "REPRODUCIR  ESPACIO";
+                        clicked => { root.play-pause(); }
+                    }
+                    IconButton { shape: Icons.next; tip: "CUADRO SIGUIENTE  →"; clicked => { root.step(true); } }
+                }
+                HorizontalLayout {
+                    x: bar.width - self.width;
+                    width: self.preferred-width;
+                    alignment: end;
+                    spacing: 2px;
+                    padding-top: 2px;
+                    IconButton {
+                        shape: root.large ? Icons.shrink : Icons.enlarge;
+                        icon-size: 18px;
+                        tip: root.large ? "ACHICAR VIDEO  F" : "AGRANDAR VIDEO  F";
+                        clicked => { root.enlarge(); }
+                    }
+                    Rectangle { width: 8px; }
+                    IconButton { shape: Icons.undo; tip: "DESHACER  CTRL+Z"; enabled: root.can-undo; clicked => { root.undo(); } }
+                    IconButton { shape: Icons.redo; tip: "REHACER  CTRL+SHIFT+Z"; enabled: root.can-redo; clicked => { root.redo(); } }
+                    Rectangle { width: 8px; }
+                    IconButton { shape: Icons.start; tip: "EMPIEZA ACÁ  I"; clicked => { root.trim-start(); } }
+                    IconButton { shape: Icons.end; tip: "TERMINA ACÁ  O"; clicked => { root.trim-end(); } }
+                    IconButton { shape: Icons.split; tip: "DIVIDIR  CTRL+B"; clicked => { root.split(); } }
+                    IconButton {
+                        shape: root.selected-kept ? Icons.trash : Icons.restore;
+                        tip: root.selected-kept ? "SACAR FRAGMENTO  SUPR" : "RECUPERAR FRAGMENTO  SUPR";
+                        clicked => { root.toggle-piece(); }
+                    }
+                    Rectangle { width: 10px; }
+                    Button { text: "EXPORTAR"; strong: true; clicked => { root.export-open(); } }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                timeline := Timeline {
+                    horizontal-stretch: 1;
+                    pieces: root.pieces;
+                    selected: root.selected;
+                    playhead: root.playhead;
+                    move-target: root.move-target;
+                    drop-ready: root.over-timeline;
+                    scrub(part) => { root.scrub(part); }
+                    scrub-end => { root.scrub-end(); }
+                    edge-begin => { root.edge-begin(); }
+                    edge(start, part) => { root.edge(start, part); }
+                    edge-end => { root.edge-end(); }
+                    move-over(part) => { root.move-over(part); }
+                    move-drop => { root.move-drop(); }
+                }
+                VerticalLayout {
+                    padding-top: 13px;
+                    padding-bottom: 9px;
+                    IconButton {
+                        height: 54px;
+                        rest: Theme.panel;
+                        shape: Icons.plus;
+                        tip: "UNIR OTRO VIDEO";
+                        clicked => { root.join-videos(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // The video takes that corner when it is large.
+    if root.update-version != "" && !(root.large && root.has-video): IconButton {
+        x: root.width - self.width - 14px;
+        y: 14px;
+        shape: Icons.download;
+        tint: Theme.good;
+        tint-hover: Theme.good;
+        tip: "ACTUALIZAR MOMENT";
+        clicked => { root.update-open(); }
+    }
+
+    if root.dragged >= 0: Rectangle {
+        x: root.drag-x - 56px;
+        y: root.drag-y - 32px;
+        width: 112px;
+        height: 63px;
+        border-radius: 9px;
+        clip: true;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: Theme.deep-shadow;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.clips[root.dragged].thumb;
+            image-fit: cover;
+        }
+    }
+
+    Rectangle {
+        visible: root.export-step != ExportStep.none;
+        background: #000000b0;
+        TouchArea {
+            enabled: root.export-step != ExportStep.none;
+            clicked => { if (root.export-step != ExportStep.running) { root.export-cancel(); } }
+        }
+        panel := ExportPanel {
+            x: floor((parent.width - self.width) / 2 / 1px) * 1px;
+            y: floor((parent.height - self.height) / 2 / 1px) * 1px;
+            step: root.export-step;
+            discord: root.export-discord;
+            weights: root.export-weights;
+            name <=> root.export-name;
+            folder: root.export-folder;
+            progress: root.export-progress;
+            detail: root.export-detail;
+            file: root.export-file;
+            choose-profile(discord) => { root.export-profile(discord); }
+            choose-folder => { root.export-choose-folder(); }
+            accept => { root.export-accept(); }
+            cancel => { root.export-cancel(); }
+            open-video => { root.export-open-video(); }
+            open-folder => { root.export-open-folder(); }
+        }
+    }
+
+    if root.update-step != UpdateStep.none: Rectangle {
+        background: #000000b0;
+        TouchArea {
+            clicked => { if (root.update-step != UpdateStep.running) { root.update-cancel(); } }
+        }
+        UpdatePanel {
+            x: floor((parent.width - self.width) / 2 / 1px) * 1px;
+            y: floor((parent.height - self.height) / 2 / 1px) * 1px;
+            step: root.update-step;
+            version: root.update-version;
+            unsaved: root.update-unsaved;
+            progress: root.update-progress;
+            detail: root.update-detail;
+            accept => { root.update-accept(); }
+            cancel => { root.update-cancel(); }
+        }
+    }
+
+    if root.about: About {
+        version: root.version;
+        close => { root.about = false; }
+    }
+
+    if root.message != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: 26px;
+        width: min(root.width - 40px, note.preferred-width + 32px);
+        height: 38px;
+        border-radius: 10px;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.edge;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: Theme.deep-shadow;
+        note := Label { width: 100%; height: 100%; text: root.message.to-uppercase(); }
+    }
+
+    if Tip.text != "" && root.dragged < 0 && root.export-step == ExportStep.none: Rectangle {
+        x: max(6px, min(root.width - self.width - 6px, Tip.x - self.width / 2));
+        y: Tip.y > 40px ? Tip.y - self.height - 6px : Tip.y + 42px;
+        width: tip-text.preferred-width + 18px;
+        height: 28px;
+        border-radius: 7px;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.edge;
+        drop-shadow-blur: 12px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: Theme.shadow;
+        tip-text := Label { width: 100%; height: 100%; text: Tip.text; size: 11px; }
+    }
+}

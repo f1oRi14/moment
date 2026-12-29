@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Copies of other projects stay as they came.
+THIRD_PARTY_LICENSES/** -text
+assets/fonts/** -text

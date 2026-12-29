@@ -1,0 +1,22 @@
+moment.
+
+Recorta y une clips, y los deja livianos para Discord. No hay que instalar nada.
+
+1. Extraé todo el ZIP en una carpeta donde vaya a quedar, por ejemplo C:\moment.
+   La carpeta ffmpeg tiene que estar siempre al lado de moment.exe.
+2. Abrí moment.exe. Windows puede avisar que no lo conoce, porque no está firmado.
+3. Soltá tus clips en la ventana.
+
+RECORTAR   Andá al momento y tocá I donde empieza y O donde termina.
+DIVIDIR    Ctrl+B corta en dos. Supr saca el fragmento elegido, o lo recupera.
+UNIR       Arrastrá otro clip de la lista a la línea de tiempo, o tocá su +.
+           Los tres puntos de un fragmento lo mueven de lugar.
+EXPORTAR   Ctrl+E. El video nuevo va a la carpeta del clip original.
+           DISCORD    siempre menos de 20 MB, el límite gratis.
+           ORIGINAL   la mejor calidad, y pesa más.
+
+Espacio reproduce. Las flechas van cuadro por cuadro, y con Shift, de a un segundo.
+Ctrl+Z deshace. F agranda o achica el video.
+
+moment nunca cambia ni borra tus videos originales. Quitar un clip de la lista
+no borra el archivo.
