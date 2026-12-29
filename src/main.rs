@@ -10,6 +10,7 @@ mod reader;
 #[cfg(debug_assertions)]
 mod script;
 mod settings;
+mod setup;
 mod update;
 
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
@@ -18,7 +19,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
 mod window {
     slint::include_modules!();
 }
-use window::{ClipItem, ExportStep, MainWindow, PieceItem, UpdateStep};
+use window::{ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, UpdateStep};
 
 fn main() -> Result<(), slint::PlatformError> {
     slint::BackendSelector::new()

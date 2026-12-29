@@ -24,19 +24,31 @@ use windows::Win32::{
 
 use crate::project::{Media, SECOND, Us};
 
-/// Next to moment.exe, or in the project folder while developing.
-fn program(name: &str) -> PathBuf {
+/// Next to moment.exe, in the project folder while developing, or where moment
+/// leaves it when it had to download it.
+fn folder() -> Option<PathBuf> {
     static FOLDER: OnceLock<PathBuf> = OnceLock::new();
-    FOLDER
-        .get_or_init(|| {
-            let exe = std::env::current_exe().unwrap_or_default();
-            exe.ancestors()
-                .skip(1)
-                .map(|folder| folder.join("ffmpeg"))
-                .find(|folder| folder.join("ffmpeg.exe").is_file())
-                .unwrap_or_else(|| "ffmpeg".into())
-        })
-        .join(name)
+    if let Some(folder) = FOLDER.get() {
+        return Some(folder.clone());
+    }
+    let exe = std::env::current_exe().unwrap_or_default();
+    let folder = exe
+        .ancestors()
+        .skip(1)
+        .map(|folder| folder.join("ffmpeg"))
+        .chain(crate::setup::folder())
+        .find(|folder| {
+            folder.join("ffmpeg.exe").is_file() && folder.join("ffprobe.exe").is_file()
+        })?;
+    Some(FOLDER.get_or_init(|| folder).clone())
+}
+
+pub fn is_ready() -> bool {
+    folder().is_some()
+}
+
+fn program(name: &str) -> PathBuf {
+    folder().unwrap_or_default().join(name)
 }
 
 pub fn command() -> Command {

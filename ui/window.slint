@@ -3,13 +3,13 @@ import "../assets/fonts/InterDisplay-SemiBold.otf";
 import "../assets/fonts/Prompt-Bold.ttf";
 import { About } from "about.slint";
 import { Button, Icon, IconButton, Icons, Label, Theme, Tip, Wordmark } from "parts.slint";
-import { DropHint } from "start.slint";
+import { DropHint, SetupStatus, SetupStep } from "start.slint";
 import { ClipItem, ClipList } from "clips.slint";
 import { PieceItem, Timeline } from "timeline.slint";
 import { ExportPanel, ExportStep } from "export.slint";
-import { UpdatePanel, UpdateStep } from "update.slint";
+import { UpdateNotice, UpdatePanel, UpdateStep } from "update.slint";
 
-export { ClipItem, PieceItem, ExportStep, UpdateStep }
+export { ClipItem, PieceItem, ExportStep, SetupStep, UpdateStep }
 
 export component MainWindow inherits Window {
     title: "moment.";
@@ -49,6 +49,9 @@ export component MainWindow inherits Window {
     in property <float> export-progress;
     in property <string> export-detail;
 
+    in property <SetupStep> setup-step: SetupStep.ready;
+    in property <float> setup-progress;
+
     // The newer version that can be downloaded, if there is one.
     in property <string> update-version;
     in property <UpdateStep> update-step: UpdateStep.none;
@@ -58,6 +61,7 @@ export component MainWindow inherits Window {
 
     callback add-videos();
     callback join-videos();
+    callback setup-retry();
     callback open-clip(int);
     callback remove-clip(int);
     callback join-clip(int);
@@ -163,7 +167,12 @@ export component MainWindow inherits Window {
             }
             HorizontalLayout {
                 alignment: center;
-                VerticalLayout {
+                if root.setup-step != SetupStep.ready: SetupStatus {
+                    step: root.setup-step;
+                    progress: root.setup-progress;
+                    retry => { root.setup-retry(); }
+                }
+                if root.setup-step == SetupStep.ready: VerticalLayout {
                     spacing: 12px;
                     Button {
                         width: 180px;
@@ -175,6 +184,14 @@ export component MainWindow inherits Window {
                     DropHint { hovering: root.hovering; }
                 }
             }
+        }
+
+        // Placed apart, so nothing moves when it arrives.
+        if !root.has-video && root.update-version != "": UpdateNotice {
+            x: round((parent.width - self.width) / 2 / 1px) * 1px;
+            y: round(parent.height / 2 / 1px) * 1px + 137px;
+            version: root.update-version;
+            clicked => { root.update-open(); }
         }
 
         if !root.has-video: Label {
@@ -392,7 +409,7 @@ export component MainWindow inherits Window {
     }
 
     // The video takes that corner when it is large.
-    if root.update-version != "" && !(root.large && root.has-video): IconButton {
+    if root.update-version != "" && root.has-video && !root.large: IconButton {
         x: root.width - self.width - 14px;
         y: 14px;
         shape: Icons.download;

@@ -1,4 +1,30 @@
-import { Button, Label, Theme } from "parts.slint";
+import { Button, Icon, Icons, Label, Theme } from "parts.slint";
+
+// On the start screen there is room to say it with words.
+export component UpdateNotice inherits Rectangle {
+    in property <string> version;
+    callback clicked();
+    width: 180px;
+    height: 36px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.good.with-alpha(touch.has-hover ? 0.7 : 0.35);
+    background: Theme.good.with-alpha(touch.has-hover ? 0.18 : 0.08);
+    animate background, border-color { duration: 90ms; }
+    accessible-role: button;
+    accessible-label: text.text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Icon { width: 18px; height: 18px; shape: Icons.download; tint: Theme.good; }
+        }
+        text := Label { text: "ACTUALIZAR A " + root.version; tint: Theme.good; }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
 
 export enum UpdateStep { none, offer, running, failed }
 

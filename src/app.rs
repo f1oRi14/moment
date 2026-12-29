@@ -22,13 +22,14 @@ use std::{
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel, Weak};
 
 use crate::{
-    ClipItem, ExportStep, MainWindow, PieceItem, UpdateStep,
+    ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, UpdateStep,
     export::{self, ExportError, Plan, Profile, Progress},
     ffmpeg,
     player::{Command, Event, Player},
     project::{Edit, Media, Piece, Place, SECOND, Side, Us},
     reader::Image,
     settings::Settings,
+    setup,
     update::{self, Update, UpdateError},
 };
 
@@ -82,6 +83,8 @@ struct State {
     settings: Settings,
     job: Option<Job>,
     exported: Option<PathBuf>,
+    /// Videos that wait until FFmpeg is there to read them.
+    waiting: Vec<(Vec<PathBuf>, bool)>,
     update: Option<Update>,
     /// Set to stop the download of the update.
     stop_update: Arc<AtomicBool>,
@@ -119,6 +122,7 @@ pub fn start(window: &MainWindow, files: Vec<PathBuf>) {
         settings: Settings::load(),
         job: None,
         exported: None,
+        waiting: Vec::new(),
         update: None,
         stop_update: Arc::default(),
         opener: start_opener(),
@@ -127,7 +131,11 @@ pub fn start(window: &MainWindow, files: Vec<PathBuf>) {
     }));
     with(|state| window.set_large(state.settings.large_preview));
     connect(window);
-    export::prepare();
+    if ffmpeg::is_ready() {
+        export::prepare();
+    } else {
+        set_up();
+    }
     add(files, false);
     thread::spawn(|| {
         update::clean_up();
@@ -139,6 +147,38 @@ pub fn start(window: &MainWindow, files: Vec<PathBuf>) {
                 state.update = Some(update);
             });
         }
+    });
+}
+
+/// Downloads what moment.exe needs, when it came without it.
+fn set_up() {
+    with(|state| {
+        state.window().set_setup_progress(0.0);
+        state.window().set_setup_step(SetupStep::Running);
+    });
+    thread::spawn(|| {
+        let result = setup::install(|done| {
+            on_window(move |state| state.window().set_setup_progress(done));
+        });
+        let _ = slint::invoke_from_event_loop(move || {
+            let waiting = with(|state| match result {
+                Ok(()) => {
+                    state.window().set_setup_step(SetupStep::Ready);
+                    std::mem::take(&mut state.waiting)
+                }
+                Err(error) => {
+                    eprintln!("setup failed: {error:?}");
+                    state.window().set_setup_step(SetupStep::Failed);
+                    Vec::new()
+                }
+            });
+            if ffmpeg::is_ready() {
+                export::prepare();
+            }
+            for (files, join) in waiting.unwrap_or_default() {
+                add(files, join);
+            }
+        });
     });
 }
 
@@ -217,6 +257,10 @@ fn start_strip_maker() -> Sender<Arc<Media>> {
 
 /// Adds the videos among these paths. Folders bring the videos inside.
 pub fn add(paths: Vec<PathBuf>, join: bool) {
+    if !ffmpeg::is_ready() {
+        with(|state| state.waiting.push((paths, join)));
+        return;
+    }
     let mut files = Vec::new();
     let mut ignored = false;
     for path in paths {
@@ -293,6 +337,7 @@ fn connect(window: &MainWindow) {
     }
     window.on_add_videos(|| pick_videos(false));
     window.on_join_videos(|| pick_videos(true));
+    window.on_setup_retry(set_up);
     window.on_export_choose_folder(|| {
         if let Some(Some(folder)) = with(|state| state.export_folder()) {
             pick_folder(folder);

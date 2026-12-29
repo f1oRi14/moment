@@ -17,7 +17,7 @@ Cut, split and join game clips on Windows, and make them light enough for Discor
 </div>
 
 - Free and open source. No account, ads or telemetry.
-- Portable: extract it and open it. It updates itself when you say so.
+- One portable `.exe`, with nothing to install. It updates itself when you say so.
 - Exact cuts, on any image and not only on some of them.
 - Several clips can become one video.
 - Two ways to export, each with its size: **Discord**, always under 20 MB, and
@@ -34,9 +34,10 @@ clips. It opens videos from anywhere: MP4, MKV, MOV, AVI, WebM and others.
 
 ## Use
 
-1. Download `moment-X.Y.Z.zip` from [Releases](https://github.com/f1oRi14/moment/releases/latest),
-   extract all of it and open `moment.exe`. Windows may warn that it does not know the
-   program, because it is not signed. The `ffmpeg` folder has to stay next to it.
+1. Download `moment.exe` from [Releases](https://github.com/f1oRi14/moment/releases/latest) and
+   open it. Windows may warn that it does not know the program, because it is not signed.
+   The first time, moment downloads FFmpeg (85 MB), which it needs to read and export
+   videos. The ZIP has it inside, for a PC without internet: extract all of it.
 2. Drop your clips on the window.
 3. Go to a moment and press `I` where the video should start and `O` where it should end.
 4. Press `Ctrl+E` to export. The new video goes to the folder of the clip, or to the one
@@ -60,9 +61,10 @@ With **Discord**, short clips take only what they need to look almost like the o
 When that does not fit in 20 MB, moment lowers the quality, and in long videos also the
 size of the picture; it says so before exporting.
 
-A green arrow in the top-right corner means that there is a new version. Click it to
-install it. To know this, moment asks GitHub for the latest version when it starts. It
-sends nothing about you or your clips, and installs nothing until you accept.
+When there is a new version, the start screen says so in green, and a green arrow shows in
+the top-right corner while you edit. Click it to install it.
+To know this, moment asks GitHub for the latest version when it starts. It sends nothing
+about you or your clips, and installs nothing until you accept.
 
 ## Problems
 

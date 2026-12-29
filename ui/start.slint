@@ -1,4 +1,6 @@
-import { Label, Theme } from "parts.slint";
+import { Button, Label, Theme } from "parts.slint";
+
+export enum SetupStep { ready, running, failed }
 
 // Shows that videos can be dropped. It is the twin of the button above it, but
 // it is not one: the whole window takes the files.
@@ -29,5 +31,46 @@ export component DropHint inherits Rectangle {
         height: 100%;
         text: "O SOLTALOS ACÁ";
         tint: root.hovering ? Theme.text : Theme.soft;
+    }
+}
+
+// The first time, for whoever has only moment.exe. It takes the place of the two
+// buttons above, with the same size.
+export component SetupStatus inherits VerticalLayout {
+    in property <SetupStep> step;
+    in property <float> progress;
+    callback retry();
+    width: 300px;
+    height: 96px;
+    alignment: center;
+    spacing: 14px;
+    Label {
+        text: root.step == SetupStep.failed ? "NO SE PUDO DESCARGAR LO QUE FALTA"
+            : root.progress < 1 ? "PREPARANDO MOMENT   " + floor(root.progress * 100) + "%" : "YA CASI…";
+    }
+    if root.step == SetupStep.running: HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 180px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.raised;
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.progress;
+                height: 100%;
+                border-radius: 3px;
+                background: Theme.strong;
+            }
+        }
+    }
+    if root.step == SetupStep.running: Label {
+        text: "SOLO LA PRIMERA VEZ";
+        tint: Theme.faint;
+        size: 11px;
+    }
+    if root.step == SetupStep.failed: HorizontalLayout {
+        alignment: center;
+        Button { width: 180px; text: "REINTENTAR"; strong: true; clicked => { root.retry(); } }
     }
 }

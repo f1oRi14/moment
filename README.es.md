@@ -17,7 +17,7 @@ Recorta, divide y une clips de juegos en Windows, y los deja livianos para Disco
 </div>
 
 - Gratis y de código abierto. Sin cuentas, publicidad ni telemetría.
-- Portable: la extraés y la abrís. Se actualiza cuando vos querés.
+- Un solo `.exe` portable, sin instalar nada. Se actualiza cuando vos querés.
 - Cortes exactos, en cualquier imagen y no solo en algunas.
 - Varios clips pueden terminar en un solo video.
 - Dos formas de exportar, cada una con su peso: **Discord**, siempre menos de 20 MB, y
@@ -33,9 +33,10 @@ videos de cualquier lado: MP4, MKV, MOV, AVI, WebM y otros.
 
 ## Uso
 
-1. Bajá `moment-X.Y.Z.zip` desde [Releases](https://github.com/f1oRi14/moment/releases/latest),
-   extraelo entero y abrí `moment.exe`. Windows puede avisar que no conoce el programa,
-   porque no está firmado. La carpeta `ffmpeg` tiene que quedar al lado.
+1. Bajá `moment.exe` desde [Releases](https://github.com/f1oRi14/moment/releases/latest) y
+   abrilo. Windows puede avisar que no conoce el programa, porque no está firmado. La
+   primera vez, moment descarga FFmpeg (85 MB), que necesita para leer y exportar videos.
+   El ZIP ya lo trae, para una PC sin internet: extraelo entero.
 2. Soltá tus clips en la ventana.
 3. Andá al momento y apretá `I` donde empieza el video y `O` donde termina.
 4. Apretá `Ctrl+E` para exportar. El video nuevo va a la carpeta del clip, o a la que
@@ -59,9 +60,10 @@ Con **Discord**, los clips cortos pesan solo lo necesario para verse casi igual 
 original. Si así no entran en 20 MB, moment baja la calidad, y en los videos largos también
 la resolución; lo avisa antes de exportar.
 
-Una flecha verde arriba a la derecha avisa que hay una versión nueva. Con un clic se
-instala. Para saberlo, moment le pregunta a GitHub cuál es la última versión al abrirse. No
-envía nada sobre vos ni tus clips, y no instala nada hasta que aceptes.
+Cuando hay una versión nueva, el inicio lo avisa en verde, y mientras editás aparece una
+flecha verde arriba a la derecha. Con un clic se instala. Para saberlo, moment le
+pregunta a GitHub cuál es la última versión al abrirse. No envía nada sobre vos ni tus
+clips, y no instala nada hasta que aceptes.
 
 ## Problemas
 

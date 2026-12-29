@@ -20,6 +20,7 @@ encodes again: that is what makes the cuts exact.
 | `src/reader.rs` | Reads images and sound with Media Foundation |
 | `src/export.rs` | Chooses size and bitrate, and exports |
 | `src/ffmpeg.rs` | Runs FFmpeg and ffprobe |
+| `src/setup.rs` | Downloads FFmpeg the first time, if it is missing |
 | `src/update.rs` | Looks for a new version and installs it |
 | `src/settings.rs` | `%APPDATA%\moment\settings.json` |
 | `src/script.rs` | Only in debug: drives the window from a file, to check it |
@@ -64,6 +65,12 @@ one, and is opened. If it does not open, the old one goes back to its place.
 
 A copy of moment that publishes its own versions needs its own key (`scripts/new-key.ps1`) and
 its own address, both in `src/update.rs`.
+
+## FFmpeg
+
+moment looks for the `ffmpeg` folder next to `moment.exe`, and then in
+`%LOCALAPPDATA%\moment-ffmpeg`. If it is in neither, it takes it from the ZIP of release
+**v1.0.0**, with its SHA-256 written in `src/setup.rs`. That release cannot be deleted.
 
 ## Publishing a version
 

@@ -77,9 +77,15 @@ fn key() -> String {
 /// The published version, if it is newer than this one.
 pub fn find() -> Option<Update> {
     let url = source() + "update.json";
-    let json = download(&url, LARGEST_NOTICE, |_| true).ok()?;
-    let update = parse(&json, &key())?;
-    is_newer(&update.version, env!("CARGO_PKG_VERSION")).then_some(update)
+    // The internet may not be ready yet, or GitHub may be slow to answer.
+    for wait in [0, 3, 15, 60] {
+        thread::sleep(Duration::from_secs(wait));
+        if let Ok(json) = download(&url, LARGEST_NOTICE, |_| true) {
+            let update = parse(&json, &key())?;
+            return is_newer(&update.version, env!("CARGO_PKG_VERSION")).then_some(update);
+        }
+    }
+    None
 }
 
 /// Downloads the new version and leaves it in place of the running one, which
@@ -209,7 +215,7 @@ fn is_newer(version: &str, current: &str) -> bool {
     }
 }
 
-fn sha256(data: &[u8]) -> [u8; 32] {
+pub fn sha256(data: &[u8]) -> [u8; 32] {
     let mut hash = [0; 32];
     let status = unsafe { BCryptHash(BCRYPT_SHA256_ALG_HANDLE, None, data, &mut hash) };
     assert!(status.is_ok(), "Windows always has SHA-256");
@@ -238,7 +244,7 @@ fn is_signed(text: &[u8], signature: &[u8], key: &[u8]) -> bool {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
@@ -270,7 +276,11 @@ impl Drop for Internet {
 }
 
 /// Gets a file whole, up to a size. `go_on` hears how much has arrived.
-fn download(url: &str, limit: u64, go_on: impl Fn(u64) -> bool) -> Result<Vec<u8>, UpdateError> {
+pub fn download(
+    url: &str,
+    limit: u64,
+    go_on: impl Fn(u64) -> bool,
+) -> Result<Vec<u8>, UpdateError> {
     let failed = |_| UpdateError::NoConnection;
     let (secure, rest) = match url.split_once("://") {
         Some(("https", rest)) => (true, rest),
