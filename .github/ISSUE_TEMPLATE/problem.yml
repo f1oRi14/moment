@@ -14,7 +14,7 @@ body:
     attributes:
       label: moment version
       description: Click the name in the window. / Tocá el nombre en la ventana.
-      placeholder: 0.2.0
+      placeholder: 1.0.0
     validations:
       required: true
   - type: dropdown
