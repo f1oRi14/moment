@@ -20,6 +20,8 @@ use windows::{
     core::{HSTRING, PCWSTR, w},
 };
 
+use crate::report;
+
 /// The folder of the last published version.
 const SOURCE: &str = "https://github.com/f1oRi14/moment/releases/latest/download/";
 /// The public half of the key, as two numbers of 32 bytes.
@@ -49,11 +51,11 @@ pub enum UpdateError {
 impl UpdateError {
     pub fn message(&self) -> &'static str {
         match self {
-            Self::Cancelled => "Actualización cancelada",
-            Self::NoConnection => "No se pudo descargar. Probá más tarde",
-            Self::NotGenuine => "La descarga no es válida. Probá más tarde",
-            Self::CannotWrite => "No se puede escribir en la carpeta de moment",
-            Self::DoesNotOpen => "La versión nueva no abre. Seguís con esta",
+            Self::Cancelled => "Update cancelled",
+            Self::NoConnection => "Could not download it. Try later",
+            Self::NotGenuine => "The download is not valid. Try later",
+            Self::CannotWrite => "Cannot write in the folder of moment",
+            Self::DoesNotOpen => "The new version does not open. You keep this one",
         }
     }
 }
@@ -105,7 +107,7 @@ pub fn install(
     }
     let exe = std::env::current_exe().map_err(|_| UpdateError::CannotWrite)?;
     replace(&exe, &program).map_err(|error| {
-        eprintln!("cannot replace {}: {error}", exe.display());
+        report::note(&format!("cannot replace {}: {error}", exe.display()));
         UpdateError::CannotWrite
     })
 }

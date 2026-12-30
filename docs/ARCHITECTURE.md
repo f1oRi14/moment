@@ -22,11 +22,12 @@ encodes again: that is what makes the cuts exact.
 | `src/ffmpeg.rs` | Runs FFmpeg and ffprobe |
 | `src/setup.rs` | Downloads FFmpeg the first time, if it is missing |
 | `src/update.rs` | Looks for a new version and installs it |
+| `src/report.rs` | The report of a problem, without private data |
 | `src/settings.rs` | `%APPDATA%\moment\settings.json` |
 | `src/script.rs` | Only in debug: drives the window from a file, to check it |
 | `ui/` | The window, in Slint |
 
-The code and its comments are in English, and the texts of the window in Spanish.
+The code and its comments are in English and so are the texts of the window.
 
 ## Exporting
 

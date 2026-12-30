@@ -1,16 +1,17 @@
 import { AboutSlint, Palette } from "std-widgets.slint";
-import { Label, Theme } from "parts.slint";
+import { Button, Label, Theme } from "parts.slint";
 
 // The Slint license asks for its mark in a window like this one.
 export component About inherits Rectangle {
     in property <string> version;
     callback close();
+    callback report();
     background: #000000b0;
     init => { Palette.color-scheme = ColorScheme.dark; }
     TouchArea { clicked => { root.close(); } }
     Rectangle {
         width: 300px;
-        height: 330px;
+        height: 384px;
         border-radius: 14px;
         background: Theme.panel;
         border-width: 1px;
@@ -41,7 +42,9 @@ export component About inherits Rectangle {
             Label { text: root.version + "  ·  FIORI"; tint: Theme.soft; }
             Rectangle { height: 12px; }
             AboutSlint { height: 110px; }
-            Label { text: "USA FFMPEG (GPL)"; tint: Theme.faint; size: 11px; }
+            Label { text: "USES FFMPEG (GPL)"; tint: Theme.faint; size: 11px; }
+            Rectangle { height: 8px; }
+            Button { text: "REPORT A PROBLEM"; clicked => { root.report(); } }
         }
     }
 }

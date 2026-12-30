@@ -26,7 +26,7 @@ Recorta, divide y une clips de juegos en Windows, y los deja livianos para Disco
 - Tus videos originales nunca se cambian ni se borran.
 
 Necesita Windows 10 u 11 de 64 bits. Windows N necesita además el Media Feature Pack.
-Hasta ahora se probó en pocas PC, y todavía nadie confirmó gráficos AMD o Intel.
+La ventana está en inglés. Hasta ahora se probó en pocas PC, y todavía nadie confirmó gráficos AMD o Intel.
 
 moment es hermana de [clipzy](https://github.com/f1oRi14/clipzy), que graba los clips. Abre
 videos de cualquier lado: MP4, MKV, MOV, AVI, WebM y otros.
@@ -67,8 +67,12 @@ clips, y no instala nada hasta que aceptes.
 
 ## Problemas
 
-[Abrí un issue](https://github.com/f1oRi14/moment/issues/new/choose) con tu placa de video y tu
-versión de Windows.
+Tocá el nombre de arriba de la ventana y elegí `REPORT A PROBLEM`. Se abre GitHub con
+tu versión de moment y de Windows, tu placa de video y los últimos errores ya escritos; vos
+contás qué pasó. Sin cuenta de GitHub, con `COPY` lo podés mandar de otra forma. moment
+no envía nada por su cuenta.
+
+Si moment no abre, [abrí un issue](https://github.com/f1oRi14/moment/issues/new/choose).
 
 ## Compilar
 

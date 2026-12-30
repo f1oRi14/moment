@@ -7,6 +7,7 @@ mod ffmpeg;
 mod player;
 mod project;
 mod reader;
+mod report;
 #[cfg(debug_assertions)]
 mod script;
 mod settings;
@@ -22,6 +23,7 @@ mod window {
 use window::{ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, UpdateStep};
 
 fn main() -> Result<(), slint::PlatformError> {
+    report::note_panics();
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .select()?;

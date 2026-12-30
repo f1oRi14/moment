@@ -29,7 +29,7 @@ export component DropHint inherits Rectangle {
     Label {
         width: 100%;
         height: 100%;
-        text: "O SOLTALOS ACÁ";
+        text: "OR DROP THEM HERE";
         tint: root.hovering ? Theme.text : Theme.soft;
     }
 }
@@ -45,8 +45,8 @@ export component SetupStatus inherits VerticalLayout {
     alignment: center;
     spacing: 14px;
     Label {
-        text: root.step == SetupStep.failed ? "NO SE PUDO DESCARGAR LO QUE FALTA"
-            : root.progress < 1 ? "PREPARANDO MOMENT   " + floor(root.progress * 100) + "%" : "YA CASI…";
+        text: root.step == SetupStep.failed ? "COULD NOT DOWNLOAD WHAT IS MISSING"
+            : root.progress < 1 ? "PREPARING MOMENT   " + floor(root.progress * 100) + "%" : "ALMOST THERE…";
     }
     if root.step == SetupStep.running: HorizontalLayout {
         alignment: center;
@@ -65,12 +65,12 @@ export component SetupStatus inherits VerticalLayout {
         }
     }
     if root.step == SetupStep.running: Label {
-        text: "SOLO LA PRIMERA VEZ";
+        text: "ONLY THE FIRST TIME";
         tint: Theme.faint;
         size: 11px;
     }
     if root.step == SetupStep.failed: HorizontalLayout {
         alignment: center;
-        Button { width: 180px; text: "REINTENTAR"; strong: true; clicked => { root.retry(); } }
+        Button { width: 180px; text: "TRY AGAIN"; strong: true; clicked => { root.retry(); } }
     }
 }

@@ -21,6 +21,7 @@ use windows::{
 use crate::{
     ffmpeg,
     project::{Piece, SECOND, Us},
+    report,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -169,6 +170,8 @@ enum Encoder {
     Cpu,
 }
 
+static BEST: OnceLock<Encoder> = OnceLock::new();
+
 impl Encoder {
     fn arguments(self, rate: Rate, fps: u32) -> Vec<String> {
         let options = match self {
@@ -210,7 +213,6 @@ impl Encoder {
     /// The first graphics card encoder that really works here. A listed one can
     /// still fail, for example with an old driver, so each is tried for real.
     fn best() -> Self {
-        static BEST: OnceLock<Encoder> = OnceLock::new();
         *BEST.get_or_init(|| {
             [Self::Nvidia, Self::Amd, Self::Intel]
                 .into_iter()
@@ -239,6 +241,17 @@ pub fn prepare() {
     thread::spawn(Encoder::best);
 }
 
+/// Does not wait for the answer.
+pub fn encoder_name() -> &'static str {
+    match BEST.get() {
+        Some(Encoder::Nvidia) => "NVIDIA",
+        Some(Encoder::Amd) => "AMD",
+        Some(Encoder::Intel) => "Intel",
+        Some(Encoder::Cpu) => "the processor",
+        None => "not checked yet",
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum ExportError {
     Cancelled,
@@ -250,10 +263,10 @@ pub enum ExportError {
 impl ExportError {
     pub fn message(&self) -> String {
         match self {
-            Self::Cancelled => "Exportación cancelada".into(),
-            Self::DiskFull => "No hay espacio en el disco".into(),
-            Self::CannotWrite => "No se puede guardar en esa carpeta".into(),
-            Self::Failed(_) => "No se pudo exportar este video".into(),
+            Self::Cancelled => "Export cancelled".into(),
+            Self::DiskFull => "The disk is full".into(),
+            Self::CannotWrite => "Cannot save in that folder".into(),
+            Self::Failed(_) => "Could not export this video".into(),
         }
     }
 }
@@ -295,7 +308,7 @@ pub fn export(
         match encode(pieces, &plan, encoder, rate, &partial.0, cancel, &progress) {
             Ok(()) => {}
             Err(ExportError::Failed(reason)) if encoder != Encoder::Cpu => {
-                eprintln!("{encoder:?} failed, using the processor: {reason}");
+                report::note(&format!("{encoder:?} cannot export: {reason}"));
                 encoder = Encoder::Cpu;
                 continue;
             }
@@ -569,6 +582,7 @@ mod tests {
                 width,
                 height,
                 fps: 59.9,
+                codec: "h264".into(),
                 has_audio: true,
                 bit_rate,
             }),

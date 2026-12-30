@@ -28,6 +28,7 @@ use crate::{
     player::{Command, Event, Player},
     project::{Edit, Media, Piece, Place, SECOND, Side, Us},
     reader::Image,
+    report,
     settings::Settings,
     setup,
     update::{self, Update, UpdateError},
@@ -77,7 +78,7 @@ struct State {
     playing: bool,
     /// Playback goes on when the user lets go of the timeline.
     resume: bool,
-    /// Supr acts on what was used last: the list or the timeline.
+    /// Delete acts on what was used last: the list or the timeline.
     list_was_last: bool,
     move_to: Option<usize>,
     settings: Settings,
@@ -167,7 +168,7 @@ fn set_up() {
                     std::mem::take(&mut state.waiting)
                 }
                 Err(error) => {
-                    eprintln!("setup failed: {error:?}");
+                    report::note(&format!("setup failed: {error:?}"));
                     state.window().set_setup_step(SetupStep::Failed);
                     Vec::new()
                 }
@@ -282,7 +283,7 @@ pub fn add(paths: Vec<PathBuf>, join: bool) {
     }
     with(|state| {
         if files.is_empty() && ignored {
-            state.say("Eso no es un video");
+            state.say("That is not a video");
         }
         for path in files {
             state.opening += 1;
@@ -429,6 +430,13 @@ fn connect(window: &MainWindow) {
             let _ = Process::new("explorer.exe")
                 .raw_arg(format!("/select,\"{}\"", path.display()))
                 .spawn();
+        };
+        on_report_open |state| state.write_report();
+        on_report_open_page |state| {
+            let text = state.window().get_report_text();
+            if !report::open_page(&text) {
+                state.say("Could not open the browser");
+            }
         };
         on_update_open |state| {
             state.pause();
@@ -652,7 +660,7 @@ impl State {
         }
         let Some(edit) = self.edit_mut() else { return };
         if edit.kept_total() == 0 {
-            self.say("No quedó ningún fragmento");
+            self.say("There are no pieces left");
             return;
         }
         // At the end, it starts over.
@@ -699,7 +707,8 @@ impl State {
             Event::Ended if current => self.set_playing(false),
             Event::Unreadable if current => {
                 self.set_playing(false);
-                self.say("Windows no puede mostrar este video, pero se puede exportar");
+                report::note("Windows cannot show a video");
+                self.say("Windows cannot show this video, but it can be exported");
             }
             _ => {}
         }
@@ -793,7 +802,7 @@ impl State {
         let pieces = self.kept_pieces();
         let Some(first) = pieces.first() else {
             if self.active.is_some() {
-                self.say("No quedó ningún fragmento");
+                self.say("There are no pieces left");
             }
             return;
         };
@@ -839,7 +848,7 @@ impl State {
         let profile = self.profile();
         let name = export::clean_name(&window.get_export_name());
         window.set_export_progress(0.0);
-        window.set_export_detail("PREPARANDO…".into());
+        window.set_export_detail("PREPARING…".into());
         window.set_export_step(ExportStep::Running);
 
         let cancel = Arc::new(AtomicBool::new(false));
@@ -868,7 +877,7 @@ impl State {
         // Too early, a guess would jump around.
         if progress.done > 0.1 && elapsed > Duration::from_secs(1) {
             let left = elapsed.as_secs_f32() * (1.0 - progress.done) / progress.done;
-            detail += &format!("   ·   FALTAN {} S", left.ceil());
+            detail += &format!("   ·   {} S LEFT", left.ceil());
         }
         window.set_export_detail(detail.into());
     }
@@ -890,11 +899,31 @@ impl State {
                 self.say(&ExportError::Cancelled.message());
             }
             Err(error) => {
-                eprintln!("export failed: {error:?}");
+                report::note(&match &error {
+                    ExportError::Failed(reason) => format!("export failed: {reason}"),
+                    error => format!("export failed: {error:?}"),
+                });
                 window.set_export_detail(error.message().to_uppercase().into());
                 window.set_export_step(ExportStep::Failed);
             }
         }
+    }
+
+    fn write_report(&self) {
+        let mut videos: Vec<Media> = Vec::new();
+        for piece in self.edit().map(Edit::pieces).unwrap_or_default() {
+            if videos.len() < 3 && !videos.iter().any(|video| video.path == piece.media.path) {
+                videos.push(Media::clone(&piece.media));
+            }
+        }
+        let discord = self.settings.discord;
+        thread::spawn(move || {
+            let text = report::write(&videos, discord);
+            on_window(move |state| {
+                state.window().set_report_text(text.into());
+                state.window().set_report(true);
+            });
+        });
     }
 
     // Updating.
@@ -933,7 +962,7 @@ impl State {
             }
             Err(UpdateError::Cancelled) => {}
             Err(error) => {
-                eprintln!("update failed: {error:?}");
+                report::note(&format!("update failed: {error:?}"));
                 window.set_update_detail(error.message().to_uppercase().into());
                 window.set_update_step(UpdateStep::Failed);
             }

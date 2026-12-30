@@ -20,6 +20,8 @@ pub struct Media {
     pub width: u32,
     pub height: u32,
     pub fps: f64,
+    /// As FFmpeg calls it.
+    pub codec: String,
     pub has_audio: bool,
     /// Bits per second of the whole file.
     pub bit_rate: u64,
@@ -429,6 +431,7 @@ mod tests {
             width: 1920,
             height: 1080,
             fps: 60.0,
+            codec: "h264".into(),
             has_audio: true,
             bit_rate: 40_000_000,
         })

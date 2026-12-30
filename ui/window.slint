@@ -7,6 +7,7 @@ import { DropHint, SetupStatus, SetupStep } from "start.slint";
 import { ClipItem, ClipList } from "clips.slint";
 import { PieceItem, Timeline } from "timeline.slint";
 import { ExportPanel, ExportStep } from "export.slint";
+import { ReportPanel } from "report.slint";
 import { UpdateNotice, UpdatePanel, UpdateStep } from "update.slint";
 
 export { ClipItem, PieceItem, ExportStep, SetupStep, UpdateStep }
@@ -59,6 +60,9 @@ export component MainWindow inherits Window {
     in property <float> update-progress;
     in property <string> update-detail;
 
+    in-out property <bool> report;
+    in property <string> report-text;
+
     callback add-videos();
     callback join-videos();
     callback setup-retry();
@@ -91,6 +95,8 @@ export component MainWindow inherits Window {
     callback export-cancel();
     callback export-open-video();
     callback export-open-folder();
+    callback report-open();
+    callback report-open-page();
     callback update-open();
     callback update-accept();
     callback update-cancel();
@@ -177,7 +183,7 @@ export component MainWindow inherits Window {
                     Button {
                         width: 180px;
                         height: 42px;
-                        text: root.loading ? "ABRIENDO…" : "ABRIR VIDEOS";
+                        text: root.loading ? "OPENING…" : "OPEN VIDEOS";
                         strong: true;
                         clicked => { if (!root.loading) { root.add-videos(); } }
                     }
@@ -231,7 +237,7 @@ export component MainWindow inherits Window {
                         drop-shadow-offset-y: 3px;
                         drop-shadow-color: Theme.shadow;
                         accessible-role: button;
-                        accessible-label: "Abrir videos";
+                        accessible-label: "Open videos";
                         accessible-action-default => { root.add-videos(); }
                         Icon { shape: Icons.plus; }
                         add-touch := TouchArea { clicked => { root.add-videos(); } }
@@ -337,15 +343,15 @@ export component MainWindow inherits Window {
                     alignment: center;
                     spacing: 6px;
                     padding-top: 2px;
-                    IconButton { shape: Icons.back; tip: "CUADRO ANTERIOR  ←"; clicked => { root.step(false); } }
+                    IconButton { shape: Icons.back; tip: "PREVIOUS FRAME  ←"; clicked => { root.step(false); } }
                     IconButton {
                         shape: root.playing ? Icons.pause : Icons.play;
                         filled: !root.playing;
                         icon-size: 26px;
-                        tip: root.playing ? "PAUSA  ESPACIO" : "REPRODUCIR  ESPACIO";
+                        tip: root.playing ? "PAUSE  SPACE" : "PLAY  SPACE";
                         clicked => { root.play-pause(); }
                     }
-                    IconButton { shape: Icons.next; tip: "CUADRO SIGUIENTE  →"; clicked => { root.step(true); } }
+                    IconButton { shape: Icons.next; tip: "NEXT FRAME  →"; clicked => { root.step(true); } }
                 }
                 HorizontalLayout {
                     x: bar.width - self.width;
@@ -356,23 +362,23 @@ export component MainWindow inherits Window {
                     IconButton {
                         shape: root.large ? Icons.shrink : Icons.enlarge;
                         icon-size: 18px;
-                        tip: root.large ? "ACHICAR VIDEO  F" : "AGRANDAR VIDEO  F";
+                        tip: root.large ? "SMALLER VIDEO  F" : "LARGER VIDEO  F";
                         clicked => { root.enlarge(); }
                     }
                     Rectangle { width: 8px; }
-                    IconButton { shape: Icons.undo; tip: "DESHACER  CTRL+Z"; enabled: root.can-undo; clicked => { root.undo(); } }
-                    IconButton { shape: Icons.redo; tip: "REHACER  CTRL+SHIFT+Z"; enabled: root.can-redo; clicked => { root.redo(); } }
+                    IconButton { shape: Icons.undo; tip: "UNDO  CTRL+Z"; enabled: root.can-undo; clicked => { root.undo(); } }
+                    IconButton { shape: Icons.redo; tip: "REDO  CTRL+SHIFT+Z"; enabled: root.can-redo; clicked => { root.redo(); } }
                     Rectangle { width: 8px; }
-                    IconButton { shape: Icons.start; tip: "EMPIEZA ACÁ  I"; clicked => { root.trim-start(); } }
-                    IconButton { shape: Icons.end; tip: "TERMINA ACÁ  O"; clicked => { root.trim-end(); } }
-                    IconButton { shape: Icons.split; tip: "DIVIDIR  CTRL+B"; clicked => { root.split(); } }
+                    IconButton { shape: Icons.start; tip: "START HERE  I"; clicked => { root.trim-start(); } }
+                    IconButton { shape: Icons.end; tip: "END HERE  O"; clicked => { root.trim-end(); } }
+                    IconButton { shape: Icons.split; tip: "SPLIT  CTRL+B"; clicked => { root.split(); } }
                     IconButton {
                         shape: root.selected-kept ? Icons.trash : Icons.restore;
-                        tip: root.selected-kept ? "SACAR FRAGMENTO  SUPR" : "RECUPERAR FRAGMENTO  SUPR";
+                        tip: root.selected-kept ? "REMOVE PIECE  DEL" : "RESTORE PIECE  DEL";
                         clicked => { root.toggle-piece(); }
                     }
                     Rectangle { width: 10px; }
-                    Button { text: "EXPORTAR"; strong: true; clicked => { root.export-open(); } }
+                    Button { text: "EXPORT"; strong: true; clicked => { root.export-open(); } }
                 }
             }
 
@@ -400,7 +406,7 @@ export component MainWindow inherits Window {
                         height: 54px;
                         rest: Theme.panel;
                         shape: Icons.plus;
-                        tip: "UNIR OTRO VIDEO";
+                        tip: "JOIN ANOTHER VIDEO";
                         clicked => { root.join-videos(); }
                     }
                 }
@@ -415,7 +421,7 @@ export component MainWindow inherits Window {
         shape: Icons.download;
         tint: Theme.good;
         tint-hover: Theme.good;
-        tip: "ACTUALIZAR MOMENT";
+        tip: "UPDATE MOMENT";
         clicked => { root.update-open(); }
     }
 
@@ -485,6 +491,20 @@ export component MainWindow inherits Window {
     if root.about: About {
         version: root.version;
         close => { root.about = false; }
+        report => {
+            root.about = false;
+            root.report-open();
+        }
+    }
+
+    changed report => { if (!root.report) { keys.focus(); } }
+    if root.report: ReportPanel {
+        report: root.report-text;
+        open-page => {
+            root.report = false;
+            root.report-open-page();
+        }
+        close => { root.report = false; }
     }
 
     if root.message != "": Rectangle {

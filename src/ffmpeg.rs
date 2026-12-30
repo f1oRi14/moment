@@ -22,7 +22,10 @@ use windows::Win32::{
     },
 };
 
-use crate::project::{Media, SECOND, Us};
+use crate::{
+    project::{Media, SECOND, Us},
+    report,
+};
 
 /// Next to moment.exe, in the project folder while developing, or where moment
 /// leaves it when it had to download it.
@@ -98,6 +101,7 @@ struct Probe {
 #[derive(Deserialize)]
 struct ProbeStream {
     codec_type: Option<String>,
+    codec_name: Option<String>,
     width: Option<u32>,
     height: Option<u32>,
     avg_frame_rate: Option<String>,
@@ -141,12 +145,15 @@ pub fn probe(path: &Path) -> Result<Media, String> {
         .creation_flags(CREATE_NO_WINDOW.0)
         .stdin(Stdio::null())
         .output()
-        .map_err(|error| format!("Falta FFmpeg: {error}"))?;
-    parse_probe(path, &output.stdout)
+        .map_err(|error| format!("FFmpeg is missing: {error}"))?;
+    parse_probe(path, &output.stdout).inspect_err(|_| {
+        let reason = String::from_utf8_lossy(&output.stderr);
+        report::note(&format!("cannot read a video: {reason}"));
+    })
 }
 
 fn parse_probe(path: &Path, json: &[u8]) -> Result<Media, String> {
-    let unreadable = || "No se puede leer este video".to_owned();
+    let unreadable = || "Cannot read this video".to_owned();
     let probe: Probe = serde_json::from_slice(json).map_err(|_| unreadable())?;
     let video = probe
         .streams
@@ -181,6 +188,7 @@ fn parse_probe(path: &Path, json: &[u8]) -> Result<Media, String> {
         width,
         height,
         fps,
+        codec: video.codec_name.clone().unwrap_or_default(),
         has_audio: probe
             .streams
             .iter()
@@ -286,13 +294,14 @@ mod tests {
     fn reads_variable_rate_and_rotated_videos() {
         let json = br#"{"streams":[
             {"codec_type":"audio"},
-            {"codec_type":"video","width":1920,"height":1080,"avg_frame_rate":"55800000/930127",
+            {"codec_type":"video","codec_name":"hevc","width":1920,"height":1080,"avg_frame_rate":"55800000/930127",
              "r_frame_rate":"120/1","duration":"30.0","side_data_list":[{"rotation":-90}]}],
             "format":{"duration":"30.5","size":"150000000"}}"#;
         let media = parse_probe(Path::new("a.mp4"), json).unwrap();
         assert_eq!((media.width, media.height), (1080, 1920));
         assert_eq!(media.duration, 30 * SECOND);
         assert!((media.fps - 60.0).abs() < 0.1);
+        assert_eq!(media.codec, "hevc");
         assert!(media.has_audio);
         assert_eq!(media.bit_rate, 40_000_000);
     }

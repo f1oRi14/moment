@@ -26,7 +26,7 @@ Cut, split and join game clips on Windows, and make them light enough for Discor
 - Your original videos are never changed or deleted.
 
 It needs Windows 10 or 11, 64-bit. Windows N also needs the Media Feature Pack.
-The window is in Spanish. So far it has been tried on a few PCs, and nobody has
+So far it has been tried on a few PCs, and nobody has
 confirmed AMD or Intel graphics yet.
 
 moment is the sibling of [clipzy](https://github.com/f1oRi14/clipzy), which records the
@@ -68,8 +68,12 @@ about you or your clips, and installs nothing until you accept.
 
 ## Problems
 
-[Open an issue](https://github.com/f1oRi14/moment/issues/new/choose) with your graphics card
-and your Windows version.
+Click the name at the top of the window and choose `REPORT A PROBLEM`. GitHub opens
+with your version of moment and Windows, your graphics card and the last errors already
+written; you tell what happened. Without a GitHub account, `COPY` lets you send it some
+other way. moment sends nothing by itself.
+
+If moment does not open, [open an issue](https://github.com/f1oRi14/moment/issues/new/choose).
 
 ## Build
 

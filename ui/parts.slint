@@ -154,6 +154,64 @@ export component Wordmark inherits Rectangle {
     callback clicked();
     width: ceil(name.preferred-width / 1px) * 1px;
     height: ceil(name.preferred-height / 1px) * 1px;
+    accessible-role: button;
+    accessible-label: "moment.";
+    accessible-action-default => { root.clicked(); }
+
+    // Under the mouse it shines, to show that it opens something. The light starts
+    // where the mouse comes in, and goes back to where it leaves.
+    property <length> origin;
+    // It is not an `animate`, because those jump to the end in a Windows without
+    // animation effects, and without its way the light looks like a mistake.
+    property <float> spread: root.part * root.part * (3 - 2 * root.part);
+    property <float> part: !root.moving ? root.from
+        : clamp(root.from + root.direction * ((animation-tick() - root.started) / 900ms), 0, 1);
+    property <float> from: 0;
+    property <float> direction;
+    property <duration> started;
+    property <bool> moving: false;
+    changed part => {
+        if (root.part == (root.direction > 0 ? 1 : 0)) {
+            root.from = root.part;
+            root.moving = false;
+        }
+    }
+
+    // Slint only has shadows for rectangles, so the light is a picture of these
+    // letters, blurred. It was made for 72px, with 40px of room above the text.
+    glow := Rectangle {
+        property <float> scale: root.size / 72px;
+        x: (root.width - self.width) / 2;
+        y: -40px * self.scale;
+        width: 420px * self.scale;
+        height: 190px * self.scale;
+        clip: true;
+        visible: root.spread > 0;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: @image-url("../assets/moment_glow.png");
+            opacity: 0.65;
+        }
+        // The color of the window covers what the light has not reached yet.
+        Rectangle {
+            property <length> soft: 160px * glow.scale;
+            property <length> half: glow.width + self.soft;
+            property <length> reached: root.spread * self.half;
+            // Full light up to here from the middle, and none from there on.
+            property <float> near: max(0, (self.reached - self.soft) / self.half) / 2;
+            property <float> far: max(0.001, root.spread / 2);
+            property <float> a: 0.5 - self.far;
+            property <float> b: 0.5 - self.near;
+            property <float> c: 0.5 + self.near;
+            property <float> d: 0.5 + self.far;
+            property <color> lit: Theme.back.with-alpha(1 - min(1, self.reached / self.soft));
+            x: root.origin - glow.x - self.half;
+            width: 2 * self.half;
+            background: @linear-gradient(90deg, Theme.back 0%, Theme.back self.a, self.lit self.b,
+                self.lit self.c, Theme.back self.d, Theme.back 100%);
+        }
+    }
     name := Text {
         y: 0px;
         text: "moment.";
@@ -162,7 +220,21 @@ export component Wordmark inherits Rectangle {
         font-size: root.size;
         font-weight: 700;
     }
-    TouchArea { clicked => { root.clicked(); } }
+    // Only the letters, without the empty room above and below them.
+    touch := TouchArea {
+        y: root.size * 0.42;
+        height: root.size * 0.68;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        changed has-hover => {
+            // Halfway, the light would jump to the new place.
+            if (!root.moving) { root.origin = clamp(self.mouse-x, 0px, root.width); }
+            root.from = root.part;
+            root.started = animation-tick();
+            root.direction = self.has-hover ? 1 : -1;
+            root.moving = true;
+        }
+    }
 }
 
 export component Button inherits Rectangle {

@@ -21,7 +21,7 @@ export component UpdateNotice inherits Rectangle {
             alignment: center;
             Icon { width: 18px; height: 18px; shape: Icons.download; tint: Theme.good; }
         }
-        text := Label { text: "ACTUALIZAR A " + root.version; tint: Theme.good; }
+        text := Label { text: "UPDATE TO " + root.version; tint: Theme.good; }
     }
     touch := TouchArea { clicked => { root.clicked(); } }
 }
@@ -54,8 +54,8 @@ export component UpdatePanel inherits Rectangle {
         padding: 20px;
         spacing: 10px;
         Label {
-            text: root.step == UpdateStep.offer ? "VERSIÓN " + root.version
-                : root.step == UpdateStep.failed ? "NO SE ACTUALIZÓ" : round(root.progress * 100) + "%";
+            text: root.step == UpdateStep.offer ? "VERSION " + root.version
+                : root.step == UpdateStep.failed ? "NOT UPDATED" : round(root.progress * 100) + "%";
             size: 22px;
         }
         if root.step == UpdateStep.running: Rectangle {
@@ -73,16 +73,16 @@ export component UpdatePanel inherits Rectangle {
         Label {
             height: 20px;
             text: root.step == UpdateStep.failed ? root.detail
-                : root.step == UpdateStep.running ? (root.progress < 1 ? "DESCARGANDO…" : "REINICIANDO…")
-                : root.unsaved ? "SE REINICIA Y SE PIERDEN LOS CORTES" : "MOMENT SE VA A REINICIAR";
+                : root.step == UpdateStep.running ? (root.progress < 1 ? "DOWNLOADING…" : "RESTARTING…")
+                : root.unsaved ? "IT RESTARTS AND YOUR CUTS ARE LOST" : "MOMENT WILL RESTART";
             tint: Theme.soft;
         }
         if root.step == UpdateStep.offer: HorizontalLayout {
             spacing: 10px;
-            Button { text: "AHORA NO"; horizontal-stretch: 1; clicked => { root.cancel(); } }
-            Button { text: "ACTUALIZAR"; strong: true; horizontal-stretch: 1; clicked => { root.accept(); } }
+            Button { text: "NOT NOW"; horizontal-stretch: 1; clicked => { root.cancel(); } }
+            Button { text: "UPDATE"; strong: true; horizontal-stretch: 1; clicked => { root.accept(); } }
         }
-        if root.step == UpdateStep.running && root.progress < 1: Button { text: "CANCELAR"; clicked => { root.cancel(); } }
-        if root.step == UpdateStep.failed: Button { text: "CERRAR"; clicked => { root.cancel(); } }
+        if root.step == UpdateStep.running && root.progress < 1: Button { text: "CANCEL"; clicked => { root.cancel(); } }
+        if root.step == UpdateStep.failed: Button { text: "CLOSE"; clicked => { root.cancel(); } }
     }
 }

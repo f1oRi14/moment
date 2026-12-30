@@ -18,5 +18,17 @@ EXPORTAR   Ctrl+E. El video nuevo va a la carpeta del clip original.
 Espacio reproduce. Las flechas van cuadro por cuadro, y con Shift, de a un segundo.
 Ctrl+Z deshace. F agranda o achica el video.
 
+Si algo anda mal, tocá el nombre "moment." y elegí REPORT A PROBLEM.
+
 moment nunca cambia ni borra tus videos originales. Quitar un clip de la lista
 no borra el archivo.
+
+
+IN ENGLISH
+
+Extract the whole ZIP: the ffmpeg folder has to stay next to moment.exe. Open
+moment.exe and drop your clips on the window. Press I where the video should start
+and O where it should end. Ctrl+B splits, Delete takes out a piece, and dragging a
+clip to the timeline joins it. Ctrl+E exports the new video to the folder of the
+clip. If something goes wrong, click the name "moment." and choose REPORT A PROBLEM.
+Your original videos are never changed or deleted.

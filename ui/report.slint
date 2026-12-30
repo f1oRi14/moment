@@ -1,0 +1,88 @@
+import { Button, Label, Theme } from "parts.slint";
+
+export component ReportPanel inherits Rectangle {
+    in property <string> report;
+    callback open-page();
+    callback close();
+    property <bool> copied: false;
+    background: #000000b0;
+    init => { keys.focus(); }
+    TouchArea { clicked => { root.close(); } }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.close(); }
+            return accept;
+        }
+        Rectangle {
+            x: floor((parent.width - self.width) / 2 / 1px) * 1px;
+            y: floor((parent.height - self.height) / 2 / 1px) * 1px;
+            width: 440px;
+            height: 420px;
+            border-radius: 14px;
+            background: Theme.panel;
+            border-width: 1px;
+            border-color: Theme.edge;
+            drop-shadow-blur: 48px;
+            drop-shadow-offset-y: 16px;
+            drop-shadow-color: Theme.deep-shadow;
+            // Clicks here do not reach what is behind.
+            TouchArea { }
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 10px;
+                Label { height: 26px; text: "REPORT A PROBLEM"; size: 18px; }
+                VerticalLayout {
+                    spacing: 3px;
+                    Label { height: 15px; text: "GITHUB OPENS WITH THESE DETAILS. YOU TELL WHAT HAPPENED."; tint: Theme.soft; size: 11px; }
+                    Label { height: 15px; text: "EVERYONE CAN READ IT: YOUR NAME AND FOLDERS ARE LEFT OUT."; tint: Theme.soft; size: 11px; }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 10px;
+                    background: Theme.well;
+                    view := Flickable {
+                        x: 14px;
+                        y: 12px;
+                        width: parent.width - 32px;
+                        height: parent.height - 24px;
+                        content-width: self.width;
+                        content-height: max(self.height, text.preferred-height);
+                        text := TextInput {
+                            width: 100%;
+                            text: root.report;
+                            color: Theme.text;
+                            font-size: 12px;
+                            read-only: true;
+                            single-line: false;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if view.content-height > view.height: Rectangle {
+                        x: parent.width - 9px;
+                        y: view.y - view.content-y * (view.height / view.content-height);
+                        width: 3px;
+                        height: view.height * (view.height / view.content-height);
+                        border-radius: 1.5px;
+                        background: Theme.line;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Button {
+                        width: 195px;
+                        text: root.copied ? "COPIED" : "COPY";
+                        clicked => {
+                            text.select-all();
+                            text.copy();
+                            text.clear-selection();
+                            root.copied = true;
+                        }
+                    }
+                    Button { width: 195px; text: "OPEN GITHUB"; strong: true; clicked => { root.open-page(); } }
+                }
+            }
+        }
+    }
+}

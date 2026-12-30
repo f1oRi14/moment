@@ -43,7 +43,7 @@ export component ExportPanel inherits Rectangle {
             choose(index) => { root.choose-profile(index == 0); }
         }
         if root.step == ExportStep.setup: Line {
-            label: "CARPETA";
+            label: "FOLDER";
             Rectangle {
                 horizontal-stretch: 1;
                 border-radius: 9px;
@@ -73,7 +73,7 @@ export component ExportPanel inherits Rectangle {
             visible: root.step == ExportStep.setup;
             Line {
                 width: 100%;
-                label: "NOMBRE";
+                label: "NAME";
                 Rectangle {
                     horizontal-stretch: 1;
                     border-radius: 9px;
@@ -93,7 +93,7 @@ export component ExportPanel inherits Rectangle {
                         font-size: 13px;
                         single-line: true;
                         vertical-alignment: center;
-                        accessible-label: "NOMBRE";
+                        accessible-label: "NAME";
                         accepted => { root.accept(); }
                         key-pressed(event) => {
                             if (event.text == Key.Escape) {
@@ -108,12 +108,12 @@ export component ExportPanel inherits Rectangle {
         }
         if root.step == ExportStep.setup: HorizontalLayout {
             spacing: 10px;
-            Button { text: "CANCELAR"; horizontal-stretch: 1; clicked => { root.cancel(); } }
-            Button { text: "EXPORTAR"; strong: true; horizontal-stretch: 1; clicked => { root.accept(); } }
+            Button { text: "CANCEL"; horizontal-stretch: 1; clicked => { root.cancel(); } }
+            Button { text: "EXPORT"; strong: true; horizontal-stretch: 1; clicked => { root.accept(); } }
         }
 
         if root.step != ExportStep.setup: Label {
-            text: root.step == ExportStep.done ? "LISTO" : root.step == ExportStep.failed ? "NO SE EXPORTÓ"
+            text: root.step == ExportStep.done ? "DONE" : root.step == ExportStep.failed ? "NOT EXPORTED"
                 : round(root.progress * 100) + "%";
             size: 22px;
         }
@@ -139,13 +139,13 @@ export component ExportPanel inherits Rectangle {
             text: root.detail;
             tint: Theme.soft;
         }
-        if root.step == ExportStep.running: Button { text: "CANCELAR"; clicked => { root.cancel(); } }
-        if root.step == ExportStep.failed: Button { text: "CERRAR"; clicked => { root.cancel(); } }
+        if root.step == ExportStep.running: Button { text: "CANCEL"; clicked => { root.cancel(); } }
+        if root.step == ExportStep.failed: Button { text: "CLOSE"; clicked => { root.cancel(); } }
         if root.step == ExportStep.done: HorizontalLayout {
             spacing: 10px;
-            Button { text: "VER VIDEO"; horizontal-stretch: 1; clicked => { root.open-video(); } }
-            Button { text: "CARPETA"; horizontal-stretch: 1; clicked => { root.open-folder(); } }
-            Button { text: "CERRAR"; strong: true; horizontal-stretch: 1; clicked => { root.cancel(); } }
+            Button { text: "WATCH VIDEO"; horizontal-stretch: 1; clicked => { root.open-video(); } }
+            Button { text: "FOLDER"; horizontal-stretch: 1; clicked => { root.open-folder(); } }
+            Button { text: "CLOSE"; strong: true; horizontal-stretch: 1; clicked => { root.cancel(); } }
         }
     }
 }

@@ -9,33 +9,15 @@ body:
       description: What you did, what you expected and what you got instead.
     validations:
       required: true
-  - type: input
-    id: version
+  # moment writes this field; see report.rs.
+  - type: textarea
+    id: details
     attributes:
-      label: moment version
-      description: Click the name in the window. / Tocá el nombre en la ventana.
-      placeholder: 1.0.0
+      label: Details / Datos
+      description: >-
+        In moment, click the name at the top and choose REPORT A PROBLEM to fill this
+        in. If moment does not open, write your version of Windows and your graphics card. /
+        En moment, tocá el nombre de arriba y elegí REPORT A PROBLEM para completarlo.
+        Si no abre, escribí tu versión de Windows y tu placa de video.
     validations:
       required: true
-  - type: dropdown
-    id: windows
-    attributes:
-      label: Windows
-      options:
-        - Windows 11
-        - Windows 10
-    validations:
-      required: true
-  - type: input
-    id: graphics
-    attributes:
-      label: Graphics card / Placa de video
-      placeholder: NVIDIA RTX 2060, AMD Radeon, Intel...
-    validations:
-      required: true
-  - type: input
-    id: video
-    attributes:
-      label: Video
-      description: If it only happens with some videos, what recorded them. / Si pasa solo con algunos videos, con qué se grabaron.
-      placeholder: clipzy, OBS, ShadowPlay, phone...
