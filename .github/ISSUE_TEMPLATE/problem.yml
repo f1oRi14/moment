@@ -15,9 +15,9 @@ body:
     attributes:
       label: Details / Datos
       description: >-
-        In moment, click the name at the top and choose REPORT A PROBLEM to fill this
+        In moment, open the menu in the top-left corner and choose REPORT A PROBLEM to fill this
         in. If moment does not open, write your version of Windows and your graphics card. /
-        En moment, tocá el nombre de arriba y elegí REPORT A PROBLEM para completarlo.
+        En moment, abrí el menú de arriba a la izquierda y elegí REPORT A PROBLEM para completarlo.
         Si no abre, escribí tu versión de Windows y tu placa de video.
     validations:
       required: true

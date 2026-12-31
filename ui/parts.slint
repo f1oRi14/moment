@@ -1,23 +1,73 @@
-export global Theme {
+// The colors that change with the one chosen in the menu.
+export struct Tones {
+    name: string,
     // Not black: shadows have to be darker than what is behind them.
-    out property <color> back: #0e0e0f;
+    back: color,
     // Fields to fill in, sunk into the panel.
-    out property <color> well: #09090a;
-    out property <color> panel: #161618;
-    out property <color> raised: #232326;
-    out property <color> raised-hover: #2f2f33;
-    out property <color> line: #3a3a3f;
-    out property <color> piece: #3e3e44;
+    well: color,
+    panel: color,
+    raised: color,
+    raised-hover: color,
+    line: color,
+    piece: color,
+    soft: color,
+    faint: color,
+    // What stands out, and the same under the mouse.
+    strong: color,
+    bright: color,
+}
+
+export global Theme {
+    // There is no green one: green is only for good news.
+    out property <[Tones]> palettes: [
+        {
+            name: "WHITE", back: #0e0e0f, well: #09090a, panel: #161618, raised: #232326,
+            raised-hover: #2f2f33, line: #3a3a3f, piece: #3e3e44, soft: #a5a5aa, faint: #7c7c83,
+            strong: #ededed, bright: #ffffff,
+        },
+        {
+            name: "BLUE", back: #0b0e14, well: #07090e, panel: #121722, raised: #1c2434,
+            raised-hover: #273146, line: #33405a, piece: #374560, soft: #9ea9bd, faint: #747f94,
+            strong: #8ab8ff, bright: #a9caff,
+        },
+        {
+            name: "VIOLET", back: #0f0d15, well: #0a080f, panel: #181423, raised: #252035,
+            raised-hover: #322b47, line: #40385a, piece: #443b60, soft: #aaa3bc, faint: #807894,
+            strong: #b9a0ff, bright: #cdbaff,
+        },
+        {
+            name: "PINK", back: #130d10, well: #0d080a, panel: #1f151a, raised: #302128,
+            raised-hover: #402c36, line: #523946, piece: #573d4b, soft: #b9a4ac, faint: #917a83,
+            strong: #ff9dbb, bright: #ffb8ce,
+        },
+        {
+            name: "ORANGE", back: #120e0a, well: #0c0906, panel: #1d1711, raised: #2e251b,
+            raised-hover: #3d3225, line: #4e4130, piece: #534534, soft: #b5a999, faint: #8c8071,
+            strong: #ffb870, bright: #ffcb95,
+        },
+    ];
+    // The settings may name one that this version does not have.
+    in property <int> saved;
+    out property <int> chosen: root.saved >= 0 && root.saved < root.palettes.length ? root.saved : 0;
+    property <Tones> tones: root.palettes[root.chosen];
+    out property <color> back: root.tones.back;
+    out property <color> well: root.tones.well;
+    out property <color> panel: root.tones.panel;
+    out property <color> raised: root.tones.raised;
+    out property <color> raised-hover: root.tones.raised-hover;
+    out property <color> line: root.tones.line;
+    out property <color> piece: root.tones.piece;
+    out property <color> soft: root.tones.soft;
+    out property <color> faint: root.tones.faint;
+    out property <color> strong: root.tones.strong;
+    out property <color> bright: root.tones.bright;
+    out property <color> text: #ededed;
+    out property <color> on-strong: #0c0c0d;
     out property <color> shadow: #000000a8;
     out property <color> deep-shadow: #000000f0;
     // Light from above, on the edge of what stands out.
     out property <brush> edge: @linear-gradient(180deg, #ffffff24 0%, #ffffff08 100%);
-    out property <color> text: #ededed;
-    out property <color> soft: #a5a5aa;
-    out property <color> faint: #7c7c83;
-    out property <color> strong: #ededed;
-    out property <color> on-strong: #0c0c0d;
-    // Only for good news: there is a new version.
+    // There is a new version.
     out property <color> good: #4ade80;
 }
 
@@ -40,11 +90,16 @@ export global Icons {
     out property <string> shrink: "M19 10h-5V5M5 14h5v5M14 10l5.5-5.5M10 14l-5.5 5.5";
     out property <string> download: "M12 4v11M7 10.5l5 5 5-5M5 19.5h14";
     out property <string> folder: "M4 6.5h5.5l2 2.5H20v10H4z";
+    out property <string> settings: "M4 7h9.5M18.5 7H20M4 17h1.5M10.5 17H20M16 4.5a2.5 2.5 0 1 0 0.01 0M8 14.5a2.5 2.5 0 1 0 0.01 0";
+    out property <string> sound: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11";
+    out property <string> muted: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5";
 }
 
 // The hint under the mouse. The window draws it above everything else.
 export global Tip {
     in-out property <string> text;
+    // The keys that do the same as the button.
+    in-out property <[string]> keys;
     in-out property <length> x;
     in-out property <length> y;
 }
@@ -70,6 +125,7 @@ export component Icon inherits Rectangle {
 export component IconButton inherits Rectangle {
     in property <string> shape;
     in property <string> tip;
+    in property <[string]> keys;
     in property <bool> filled: false;
     in property <bool> enabled: true;
     in property <length> icon-size: 20px;
@@ -113,8 +169,11 @@ export component IconButton inherits Rectangle {
         interval: 450ms;
         running: touch.has-hover && !touch.pressed && Tip.text != root.tip;
         triggered => {
+            // It can still go off once after the mouse left.
+            if (!touch.has-hover || touch.pressed) { return; }
             Tip.x = root.absolute-position.x + root.width / 2;
             Tip.y = root.absolute-position.y;
+            Tip.keys = root.keys;
             Tip.text = root.tip;
         }
     }
@@ -146,19 +205,61 @@ export component Label inherits Rectangle {
     }
 }
 
+// A key of the keyboard, seen from above and a little from the front.
+component KeyCap inherits Rectangle {
+    in property <string> text;
+    width: max(20px, label.preferred-width + 12px);
+    height: 20px;
+    border-radius: 5px;
+    background: Theme.line;
+    Rectangle {
+        y: 0px;
+        height: 18px;
+        border-radius: 5px;
+        background: Theme.well;
+        border-width: 1px;
+        border-color: Theme.line;
+        label := Label { width: 100%; height: 100%; text: root.text; size: 10px; }
+    }
+}
+
+// Tells what a button does and, apart, its keys.
+export component TipBox inherits Rectangle {
+    width: row.preferred-width;
+    height: 32px;
+    border-radius: 8px;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.edge;
+    drop-shadow-blur: 12px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: Theme.shadow;
+    row := HorizontalLayout {
+        padding-left: 11px;
+        padding-right: Tip.keys.length > 0 ? 6px : 11px;
+        spacing: 12px;
+        Label { text: Tip.text; size: 11px; }
+        if Tip.keys.length > 0: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 4px;
+                for key in Tip.keys: KeyCap { text: key; }
+            }
+        }
+    }
+}
+
 // The name of the app, with the same letters as clipzy.
 export component Wordmark inherits Rectangle {
     in property <length> size;
     // The middle of the letters, which is lower than the middle of the text.
     out property <length> middle: root.size * 0.79;
-    callback clicked();
     width: ceil(name.preferred-width / 1px) * 1px;
     height: ceil(name.preferred-height / 1px) * 1px;
-    accessible-role: button;
+    accessible-role: text;
     accessible-label: "moment.";
-    accessible-action-default => { root.clicked(); }
 
-    // Under the mouse it shines, to show that it opens something. The light starts
+    // Under the mouse it shines, only because it looks good. The light starts
     // where the mouse comes in, and goes back to where it leaves.
     property <length> origin;
     // It is not an `animate`, because those jump to the end in a Windows without
@@ -224,8 +325,6 @@ export component Wordmark inherits Rectangle {
     touch := TouchArea {
         y: root.size * 0.42;
         height: root.size * 0.68;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
         changed has-hover => {
             // Halfway, the light would jump to the new place.
             if (!root.moving) { root.origin = clamp(self.mouse-x, 0px, root.width); }
@@ -245,7 +344,7 @@ export component Button inherits Rectangle {
     min-width: label.preferred-width + 34px;
     horizontal-stretch: 0;
     border-radius: 10px;
-    background: root.strong ? (touch.has-hover ? #ffffff : Theme.strong)
+    background: root.strong ? (touch.has-hover ? Theme.bright : Theme.strong)
         : (touch.has-hover ? Theme.raised-hover : Theme.raised);
     animate background { duration: 90ms; }
     border-width: 1px;
@@ -263,6 +362,72 @@ export component Button inherits Rectangle {
         tint: root.strong ? Theme.on-strong : Theme.text;
     }
     touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+// `part` goes from 0 to 1. Whoever uses the slider keeps the value.
+export component Slider inherits Rectangle {
+    in property <float> part;
+    in property <string> label;
+    callback move(float);
+    callback released();
+    height: 24px;
+    property <length> room: root.width - handle.width;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: round(root.part * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value-step: 10;
+    accessible-action-increment => { root.move(min(1, root.part + 0.1)); root.released(); }
+    accessible-action-decrement => { root.move(max(0, root.part - 0.1)); root.released(); }
+
+    Rectangle {
+        y: 10px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.raised-hover;
+        Rectangle {
+            x: 0px;
+            width: handle.width / 2 + root.room * root.part;
+            height: 100%;
+            border-radius: 2px;
+            background: Theme.strong;
+        }
+    }
+    handle := Rectangle {
+        x: root.room * root.part;
+        y: 6px;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: touch.has-hover ? Theme.bright : Theme.strong;
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 2px;
+        drop-shadow-color: Theme.shadow;
+    }
+    touch := TouchArea {
+        // Where the handle was grabbed, from its middle. Without it, the value
+        // would jump when it is grabbed by one side.
+        property <length> grab;
+        function go() {
+            root.move(clamp((self.mouse-x - self.grab - handle.width / 2) / root.room, 0, 1));
+        }
+        pointer-event(event) => {
+            if (event.button != PointerEventButton.left) { return; }
+            if (event.kind == PointerEventKind.down) {
+                if (self.mouse-x >= handle.x && self.mouse-x <= handle.x + handle.width) {
+                    self.grab = self.mouse-x - handle.x - handle.width / 2;
+                } else {
+                    self.grab = 0px;
+                    self.go();
+                }
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                root.released();
+            }
+        }
+        // The other buttons also get here, but they do not drag.
+        moved => { if (self.pressed) { self.go(); } }
+    }
 }
 
 // A few options, one of them chosen. Each can have a detail below its name.

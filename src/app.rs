@@ -22,7 +22,7 @@ use std::{
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel, Weak};
 
 use crate::{
-    ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, UpdateStep,
+    ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, Theme, UpdateStep,
     export::{self, ExportError, Plan, Profile, Progress},
     ffmpeg,
     player::{Command, Event, Player},
@@ -130,7 +130,11 @@ pub fn start(window: &MainWindow, files: Vec<PathBuf>) {
         opening: 0,
         message_timer: Timer::default(),
     }));
-    with(|state| window.set_large(state.settings.large_preview));
+    with(|state| {
+        window.set_large(state.settings.large_preview);
+        window.global::<Theme>().set_saved(state.settings.color);
+        state.show_volume();
+    });
     connect(window);
     if ffmpeg::is_ready() {
         export::prepare();
@@ -388,6 +392,27 @@ fn connect(window: &MainWindow) {
             state.settings.save();
             state.window().set_large(state.settings.large_preview);
         };
+        on_volume_move |state, volume| {
+            // At the bottom it is muted, and remembers the volume it had.
+            state.settings.muted = volume <= 0.0;
+            if volume > 0.0 {
+                state.settings.volume = volume;
+            }
+            state.show_volume();
+        };
+        on_volume_released |state| state.settings.save();
+        on_mute |state| {
+            state.settings.muted = !state.settings.muted;
+            // Coming back too low to hear would look broken.
+            state.settings.volume = state.settings.volume.max(0.2);
+            state.settings.save();
+            state.show_volume();
+        };
+        on_choose_color |state, color| {
+            state.settings.color = color;
+            state.settings.save();
+            state.window().global::<Theme>().set_saved(color);
+        };
         on_undo |state| state.change(Edit::undo);
         on_redo |state| state.change(Edit::redo);
         on_scrub |state, part| state.scrub(part);
@@ -479,6 +504,17 @@ impl State {
                 }
             },
         );
+    }
+
+    /// Only what is heard here. Exports keep the sound of the videos.
+    fn show_volume(&self) {
+        let volume = if self.settings.muted {
+            0.0
+        } else {
+            self.settings.volume.clamp(0.0, 1.0)
+        };
+        self.player.set_volume(volume);
+        self.window().set_volume(volume);
     }
 
     // The list of clips.

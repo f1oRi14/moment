@@ -2,7 +2,8 @@
 //! without using the mouse. MOMENT_SCRIPT names the file. One order per line:
 //! wait MS / click X Y / move X Y / drag X1 Y1 X2 Y2 /
 //! middle X1 Y1 X2 Y2 (a drag with the wheel button) / wheel X Y DELTA /
-//! key TEXT / hover (files over the window) / shot FILE / quit
+//! key TEXT / hover (files over the window) / notice VERSION (there is an update) /
+//! shot FILE / quit
 
 use std::{collections::VecDeque, time::Duration};
 
@@ -113,6 +114,7 @@ fn next(window: slint::Weak<MainWindow>, mut steps: VecDeque<Vec<String>>) {
             std::fs::write(&step[1], raw).unwrap();
         }
         "hover" => main.set_hovering(true),
+        "notice" => main.set_update_version(step[1].as_str().into()),
         "images" => eprintln!(
             "{} images",
             IMAGES.swap(0, std::sync::atomic::Ordering::Relaxed)

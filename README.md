@@ -61,6 +61,9 @@ With **Discord**, short clips take only what they need to look almost like the o
 When that does not fit in 20 MB, moment lowers the quality, and in long videos also the
 size of the picture; it says so before exporting.
 
+The volume next to the time is only for listening while you edit: the exported video keeps
+its own. The menu in the top-left corner changes the color of the window.
+
 When there is a new version, the start screen says so in green, and a green arrow shows in
 the top-right corner while you edit. Click it to install it.
 To know this, moment asks GitHub for the latest version when it starts. It sends nothing
@@ -68,7 +71,7 @@ about you or your clips, and installs nothing until you accept.
 
 ## Problems
 
-Click the name at the top of the window and choose `REPORT A PROBLEM`. GitHub opens
+Open the menu in the top-left corner and choose `REPORT A PROBLEM`. GitHub opens
 with your version of moment and Windows, your graphics card and the last errors already
 written; you tell what happened. Without a GitHub account, `COPY` lets you send it some
 other way. moment sends nothing by itself.

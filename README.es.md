@@ -60,6 +60,9 @@ Con **Discord**, los clips cortos pesan solo lo necesario para verse casi igual 
 original. Si así no entran en 20 MB, moment baja la calidad, y en los videos largos también
 la resolución; lo avisa antes de exportar.
 
+El volumen al lado del tiempo es solo para escuchar mientras editás: el video exportado
+conserva el suyo. El menú de arriba a la izquierda cambia el color de la ventana.
+
 Cuando hay una versión nueva, el inicio lo avisa en verde, y mientras editás aparece una
 flecha verde arriba a la derecha. Con un clic se instala. Para saberlo, moment le
 pregunta a GitHub cuál es la última versión al abrirse. No envía nada sobre vos ni tus
@@ -67,7 +70,7 @@ clips, y no instala nada hasta que aceptes.
 
 ## Problemas
 
-Tocá el nombre de arriba de la ventana y elegí `REPORT A PROBLEM`. Se abre GitHub con
+Abrí el menú de arriba a la izquierda y elegí `REPORT A PROBLEM`. Se abre GitHub con
 tu versión de moment y de Windows, tu placa de video y los últimos errores ya escritos; vos
 contás qué pasó. Sin cuenta de GitHub, con `COPY` lo podés mandar de otra forma. moment
 no envía nada por su cuenta.

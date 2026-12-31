@@ -20,7 +20,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
 mod window {
     slint::include_modules!();
 }
-use window::{ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, UpdateStep};
+use window::{ClipItem, ExportStep, MainWindow, PieceItem, SetupStep, Theme, UpdateStep};
 
 fn main() -> Result<(), slint::PlatformError> {
     report::note_panics();

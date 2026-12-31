@@ -1,27 +1,45 @@
 import { Button, Icon, Icons, Label, Theme } from "parts.slint";
 
-// On the start screen there is room to say it with words.
+// On the start screen it is the brightest thing, but it stays out of the way:
+// whoever does not want it goes on as always.
 export component UpdateNotice inherits Rectangle {
     in property <string> version;
     callback clicked();
-    width: 180px;
-    height: 36px;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: Theme.good.with-alpha(touch.has-hover ? 0.7 : 0.35);
-    background: Theme.good.with-alpha(touch.has-hover ? 0.18 : 0.08);
-    animate background, border-color { duration: 90ms; }
+    width: 260px;
+    height: 56px;
+    border-radius: 14px;
+    background: touch.has-hover ? Theme.good.brighter(18%) : Theme.good;
+    drop-shadow-blur: 30px;
+    drop-shadow-color: Theme.good.with-alpha(0.22 + 0.5 * root.light);
     accessible-role: button;
-    accessible-label: text.text;
+    accessible-label: "Update to " + root.version;
     accessible-action-default => { root.clicked(); }
+
+    // It beats a few times when it arrives and then stays still, because drawing
+    // it forever would keep the PC busy. It is not an `animate`, because those
+    // jump to the end in a Windows without animation effects.
+    property <int> beats: 5;
+    property <duration> beat: 1600ms;
+    property <duration> started;
+    property <bool> beating: true;
+    property <float> done: root.beating ? (animation-tick() - root.started) / (root.beats * root.beat) : 1;
+    property <float> light: root.done >= 1 ? 0 : (1 - cos(root.done * root.beats * 360deg)) / 2;
+    init => { root.started = animation-tick(); }
+    changed done => { if (root.done >= 1) { root.beating = false; } }
+
     HorizontalLayout {
         alignment: center;
-        spacing: 8px;
+        spacing: 14px;
         VerticalLayout {
             alignment: center;
-            Icon { width: 18px; height: 18px; shape: Icons.download; tint: Theme.good; }
+            Icon { width: 24px; height: 24px; shape: Icons.download; tint: Theme.on-strong; }
         }
-        text := Label { text: "UPDATE TO " + root.version; tint: Theme.good; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Label { text: "MOMENT " + root.version + " IS HERE"; size: 14px; tint: Theme.on-strong; centered: false; }
+            Label { text: "CLICK TO UPDATE"; size: 11px; tint: Theme.on-strong.with-alpha(0.75); centered: false; }
+        }
     }
     touch := TouchArea { clicked => { root.clicked(); } }
 }

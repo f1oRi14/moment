@@ -6,7 +6,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
         mpsc::{self, Receiver, Sender, SyncSender},
     },
     thread,
@@ -62,19 +62,43 @@ struct Order {
     command: Command,
 }
 
+/// How loud the preview is, from 0 to 1. It can change while it plays.
+struct Volume(AtomicU32);
+
+impl Volume {
+    fn get(&self) -> f32 {
+        f32::from_bits(self.0.load(Ordering::Relaxed))
+    }
+}
+
 pub struct Player {
     orders: Sender<Order>,
     turn: u64,
+    volume: Arc<Volume>,
 }
 
 impl Player {
     pub fn new(notify: impl Fn(u64, Event) + Send + 'static) -> Self {
         let (orders, receiver) = mpsc::channel();
+        let volume = Arc::new(Volume(AtomicU32::new(1.0_f32.to_bits())));
         thread::Builder::new()
             .name("moment-player".into())
-            .spawn(move || Worker::new(receiver, notify).run())
+            .spawn({
+                let volume = volume.clone();
+                move || Worker::new(receiver, notify, volume).run()
+            })
             .expect("Windows can start a thread");
-        Self { orders, turn: 0 }
+        Self {
+            orders,
+            turn: 0,
+            volume,
+        }
+    }
+
+    /// Only for listening here: the videos and the exports stay as they are.
+    pub fn set_volume(&self, volume: f32) {
+        let bits = volume.clamp(0.0, 1.0).to_bits();
+        self.volume.0.store(bits, Ordering::Relaxed);
     }
 
     pub fn send(&mut self, pieces: Arc<Vec<Piece>>, command: Command) {
@@ -94,17 +118,19 @@ impl Player {
 struct Worker<N> {
     orders: Receiver<Order>,
     notify: N,
+    volume: Arc<Volume>,
     graphics: Graphics,
     /// Readers for still images, the last used at the end.
     readers: Vec<(PathBuf, VideoReader)>,
 }
 
 impl<N: Fn(u64, Event)> Worker<N> {
-    fn new(orders: Receiver<Order>, notify: N) -> Self {
+    fn new(orders: Receiver<Order>, notify: N, volume: Arc<Volume>) -> Self {
         reader::start_thread();
         Self {
             orders,
             notify,
+            volume,
             graphics: Graphics::new(),
             readers: Vec::new(),
         }
@@ -234,9 +260,10 @@ impl<N: Fn(u64, Event)> Worker<N> {
         });
         thread::spawn({
             let (clock, stop) = (clock.clone(), stop.0.clone());
+            let volume = self.volume.clone();
             move || {
                 if wait.recv().is_ok() {
-                    sound(&parts, &clock, &stop);
+                    sound(&parts, &volume, &clock, &stop);
                 }
             }
         });
@@ -410,14 +437,19 @@ impl Clock {
 
 /// Plays the sound and drives the clock. Without a sound device, or if it goes
 /// away, the clock runs by itself and the video goes on in silence.
-fn sound(parts: &[Part], clock: &Clock, stop: &AtomicBool) {
+fn sound(parts: &[Part], volume: &Volume, clock: &Clock, stop: &AtomicBool) {
     reader::start_thread();
-    if play_sound(parts, clock, stop).is_err() && clock.now().is_none() {
+    if play_sound(parts, volume, clock, stop).is_err() && clock.now().is_none() {
         clock.set(0);
     }
 }
 
-fn play_sound(parts: &[Part], clock: &Clock, stop: &AtomicBool) -> windows::core::Result<()> {
+fn play_sound(
+    parts: &[Part],
+    volume: &Volume,
+    clock: &Clock,
+    stop: &AtomicBool,
+) -> windows::core::Result<()> {
     unsafe {
         let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
         let device = devices.GetDefaultAudioEndpoint(eRender, eConsole)?;
@@ -442,6 +474,7 @@ fn play_sound(parts: &[Part], clock: &Clock, stop: &AtomicBool) -> windows::core
         let size = client.GetBufferSize()?;
         let output: IAudioRenderClient = client.GetService()?;
         let mut mix = Mix::new(parts);
+        let mut gain = gain_of(volume.get());
         let mut written: u64 = 0;
         let mut playing = false;
         while !stop.load(Ordering::Relaxed) {
@@ -459,6 +492,9 @@ fn play_sound(parts: &[Part], clock: &Clock, stop: &AtomicBool) -> windows::core
                 let samples =
                     std::slice::from_raw_parts_mut(data.cast::<[f32; 2]>(), room as usize);
                 let count = mix.fill(samples) as u32;
+                let target = gain_of(volume.get());
+                apply_gain(&mut samples[..count as usize], gain, target);
+                gain = target;
                 output.ReleaseBuffer(count, 0)?;
                 written += u64::from(count);
             }
@@ -470,6 +506,23 @@ fn play_sound(parts: &[Part], clock: &Clock, stop: &AtomicBool) -> windows::core
         }
         let _ = client.Stop();
         Ok(())
+    }
+}
+
+/// The ear hears half the volume well below half the wave.
+fn gain_of(volume: f32) -> f32 {
+    volume * volume
+}
+
+/// Goes little by little from one gain to the other: a jump would click.
+fn apply_gain(samples: &mut [[f32; 2]], from: f32, to: f32) {
+    if from == 1.0 && to == 1.0 {
+        return;
+    }
+    let count = samples.len() as f32;
+    for (index, sample) in samples.iter_mut().enumerate() {
+        let gain = from + (to - from) * (index + 1) as f32 / count;
+        *sample = sample.map(|side| side * gain);
     }
 }
 
@@ -677,6 +730,19 @@ mod tests {
                 .count() as i32;
             assert!((rises * 10 - tone).abs() <= 20, "{} Hz", rises * 10);
         }
+    }
+
+    #[test]
+    fn volume_changes_little_by_little() {
+        let mut samples = vec![[0.5, -0.5]; 100];
+        apply_gain(&mut samples, 1.0, 1.0);
+        assert_eq!(samples, vec![[0.5, -0.5]; 100]);
+        apply_gain(&mut samples, 1.0, gain_of(0.0));
+        assert!(samples.windows(2).all(|pair| {
+            let step = pair[0][0] - pair[1][0];
+            step > 0.0 && step < 0.01 && pair[0][1] == -pair[0][0]
+        }));
+        assert_eq!(samples[99], [0.0, 0.0]);
     }
 
     /// Set MOMENT_TEST_CLIP to a real clip. It is only read.

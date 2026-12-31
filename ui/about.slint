@@ -1,17 +1,16 @@
 import { AboutSlint, Palette } from "std-widgets.slint";
-import { Button, Label, Theme } from "parts.slint";
+import { Label, Theme } from "parts.slint";
 
 // The Slint license asks for its mark in a window like this one.
 export component About inherits Rectangle {
     in property <string> version;
     callback close();
-    callback report();
     background: #000000b0;
     init => { Palette.color-scheme = ColorScheme.dark; }
     TouchArea { clicked => { root.close(); } }
     Rectangle {
         width: 300px;
-        height: 384px;
+        height: 334px;
         border-radius: 14px;
         background: Theme.panel;
         border-width: 1px;
@@ -19,6 +18,8 @@ export component About inherits Rectangle {
         drop-shadow-blur: 48px;
         drop-shadow-offset-y: 16px;
         drop-shadow-color: Theme.deep-shadow;
+        // Only a click outside closes it.
+        TouchArea { }
         VerticalLayout {
             padding: 24px;
             spacing: 6px;
@@ -41,10 +42,21 @@ export component About inherits Rectangle {
             }
             Label { text: root.version + "  ·  FIORI"; tint: Theme.soft; }
             Rectangle { height: 12px; }
-            AboutSlint { height: 110px; }
+            Rectangle {
+                height: 110px;
+                AboutSlint { }
+                // It opens its page from anywhere in that rectangle. Here only
+                // its button does.
+                TouchArea { }
+                TouchArea {
+                    y: 12px;
+                    width: 116px;
+                    height: 53px;
+                    mouse-cursor: pointer;
+                    clicked => { Platform.open-url("https://slint.dev"); }
+                }
+            }
             Label { text: "USES FFMPEG (GPL)"; tint: Theme.faint; size: 11px; }
-            Rectangle { height: 8px; }
-            Button { text: "REPORT A PROBLEM"; clicked => { root.report(); } }
         }
     }
 }

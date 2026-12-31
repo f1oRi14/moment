@@ -133,6 +133,7 @@ export component ClipList inherits Rectangle {
                 triggered => {
                     Tip.x = cell.absolute-position.x + cell.width / 2;
                     Tip.y = cell.absolute-position.y + cell.height + 38px;
+                    Tip.keys = [];
                     Tip.text = clip.name;
                 }
             }

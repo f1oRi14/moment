@@ -18,7 +18,8 @@ EXPORTAR   Ctrl+E. El video nuevo va a la carpeta del clip original.
 Espacio reproduce. Las flechas van cuadro por cuadro, y con Shift, de a un segundo.
 Ctrl+Z deshace. F agranda o achica el video.
 
-Si algo anda mal, tocá el nombre "moment." y elegí REPORT A PROBLEM.
+Si algo anda mal, abrí el menú de arriba a la izquierda y elegí
+REPORT A PROBLEM.
 
 moment nunca cambia ni borra tus videos originales. Quitar un clip de la lista
 no borra el archivo.

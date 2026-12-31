@@ -1,0 +1,73 @@
+import { Label, Theme } from "parts.slint";
+
+component MenuRow inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 36px;
+    border-radius: 9px;
+    background: touch.has-hover ? Theme.raised : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Label {
+        x: 12px;
+        width: parent.width - 24px;
+        height: 100%;
+        text: root.text;
+        centered: false;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Menu inherits Rectangle {
+    callback choose-color(int);
+    callback report();
+    callback about();
+    width: 244px;
+    height: rows.preferred-height;
+    border-radius: 14px;
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.edge;
+    drop-shadow-blur: 48px;
+    drop-shadow-offset-y: 16px;
+    drop-shadow-color: Theme.deep-shadow;
+    // Clicks here do not reach what is behind.
+    TouchArea { }
+
+    rows := VerticalLayout {
+        padding: 6px;
+        spacing: 2px;
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 12px;
+            padding-right: 6px;
+            Label { text: "COLOR"; centered: false; horizontal-stretch: 1; }
+            for palette[index] in Theme.palettes: dot := Rectangle {
+                width: 28px;
+                accessible-role: button;
+                accessible-label: palette.name;
+                accessible-checked: index == Theme.chosen;
+                accessible-action-default => { root.choose-color(index); }
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    border-width: 2px;
+                    border-color: index == Theme.chosen ? palette.strong
+                        : dot-touch.has-hover ? Theme.line : transparent;
+                }
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: palette.strong;
+                }
+                dot-touch := TouchArea { clicked => { root.choose-color(index); } }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.raised; }
+        MenuRow { text: "REPORT A PROBLEM"; clicked => { root.report(); } }
+        MenuRow { text: "ABOUT MOMENT"; clicked => { root.about(); } }
+    }
+}

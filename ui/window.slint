@@ -2,7 +2,8 @@ import "../assets/fonts/InterDisplay-Medium.otf";
 import "../assets/fonts/InterDisplay-SemiBold.otf";
 import "../assets/fonts/Prompt-Bold.ttf";
 import { About } from "about.slint";
-import { Button, Icon, IconButton, Icons, Label, Theme, Tip, Wordmark } from "parts.slint";
+import { Button, Icon, IconButton, Icons, Label, Slider, Theme, Tip, TipBox, Wordmark } from "parts.slint";
+import { Menu } from "menu.slint";
 import { DropHint, SetupStatus, SetupStep } from "start.slint";
 import { ClipItem, ClipList } from "clips.slint";
 import { PieceItem, Timeline } from "timeline.slint";
@@ -10,7 +11,7 @@ import { ExportPanel, ExportStep } from "export.slint";
 import { ReportPanel } from "report.slint";
 import { UpdateNotice, UpdatePanel, UpdateStep } from "update.slint";
 
-export { ClipItem, PieceItem, ExportStep, SetupStep, UpdateStep }
+export { ClipItem, PieceItem, ExportStep, SetupStep, Theme, UpdateStep }
 
 export component MainWindow inherits Window {
     title: "moment.";
@@ -40,6 +41,8 @@ export component MainWindow inherits Window {
     in property <bool> hovering;
     in property <string> version;
     in property <bool> large;
+    // Only of the preview, from 0 to 1. Muted, it is 0.
+    in property <float> volume: 1;
     in property <string> export-file;
 
     in property <ExportStep> export-step: ExportStep.none;
@@ -79,6 +82,10 @@ export component MainWindow inherits Window {
     callback shift-piece(bool);
     callback delete-pressed();
     callback enlarge();
+    callback volume-move(float);
+    callback volume-released();
+    callback mute();
+    callback choose-color(int);
     callback undo();
     callback redo();
     callback scrub(float);
@@ -102,6 +109,7 @@ export component MainWindow inherits Window {
     callback update-cancel();
 
     property <bool> about: false;
+    property <bool> menu: false;
     property <bool> has-video: root.active >= 0;
     property <int> dragged: -1;
     property <length> drag-x;
@@ -118,6 +126,10 @@ export component MainWindow inherits Window {
         key-pressed(event) => {
             if (root.about) {
                 root.about = false;
+                return accept;
+            }
+            if (root.menu) {
+                if (event.text == Key.Escape) { root.menu = false; }
                 return accept;
             }
             if (root.export-step != ExportStep.none) {
@@ -168,7 +180,6 @@ export component MainWindow inherits Window {
                     x: round((parent.width - self.width) / 2 / 1px) * 1px;
                     y: 0px;
                     size: 72px;
-                    clicked => { root.about = true; }
                 }
             }
             HorizontalLayout {
@@ -226,21 +237,25 @@ export component MainWindow inherits Window {
                     z: 1;
                     width: 132px;
                     spacing: 10px;
-                    add := Rectangle {
-                        height: 38px;
-                        border-radius: 10px;
-                        background: add-touch.has-hover ? Theme.raised-hover : Theme.raised;
-                        animate background { duration: 90ms; }
-                        border-width: 1px;
-                        border-color: Theme.edge;
-                        drop-shadow-blur: 10px;
-                        drop-shadow-offset-y: 3px;
-                        drop-shadow-color: Theme.shadow;
-                        accessible-role: button;
-                        accessible-label: "Open videos";
-                        accessible-action-default => { root.add-videos(); }
-                        Icon { shape: Icons.plus; }
-                        add-touch := TouchArea { clicked => { root.add-videos(); } }
+                    // The button of the menu is at its left.
+                    HorizontalLayout {
+                        padding-left: 46px;
+                        add := Rectangle {
+                            height: 38px;
+                            border-radius: 10px;
+                            background: add-touch.has-hover ? Theme.raised-hover : Theme.raised;
+                            animate background { duration: 90ms; }
+                            border-width: 1px;
+                            border-color: Theme.edge;
+                            drop-shadow-blur: 10px;
+                            drop-shadow-offset-y: 3px;
+                            drop-shadow-color: Theme.shadow;
+                            accessible-role: button;
+                            accessible-label: "Open videos";
+                            accessible-action-default => { root.add-videos(); }
+                            Icon { shape: Icons.plus; }
+                            add-touch := TouchArea { clicked => { root.add-videos(); } }
+                        }
                     }
                     Rectangle {
                         vertical-stretch: 1;
@@ -288,7 +303,6 @@ export component MainWindow inherits Window {
                         y: round(((video.y - editor.padding-top) / 2 - self.middle) / 1px) * 1px;
                         size: 72px;
                         visible: !root.large;
-                        clicked => { root.about = true; }
                     }
                     video := Rectangle {
                         width: round(min(area.width * area.part, area.height * area.part * area.shape) / 1px) * 1px;
@@ -337,21 +351,39 @@ export component MainWindow inherits Window {
                     size: 13px;
                     centered: false;
                 }
+                IconButton {
+                    x: 142px;
+                    y: 2px;
+                    shape: root.volume > 0 ? Icons.sound : Icons.muted;
+                    icon-size: 18px;
+                    tip: root.volume > 0 ? "MUTE PREVIEW" : "UNMUTE PREVIEW";
+                    clicked => { root.mute(); }
+                }
+                Slider {
+                    x: 182px;
+                    y: 8px;
+                    width: 96px;
+                    label: "Preview volume";
+                    part: root.volume;
+                    move(part) => { root.volume-move(part); }
+                    released => { root.volume-released(); }
+                }
                 HorizontalLayout {
                     x: round((bar.width - self.width) / 2 / 1px) * 1px;
                     width: 156px;
                     alignment: center;
                     spacing: 6px;
                     padding-top: 2px;
-                    IconButton { shape: Icons.back; tip: "PREVIOUS FRAME  ←"; clicked => { root.step(false); } }
+                    IconButton { shape: Icons.back; tip: "PREVIOUS FRAME"; keys: ["←"]; clicked => { root.step(false); } }
                     IconButton {
                         shape: root.playing ? Icons.pause : Icons.play;
                         filled: !root.playing;
                         icon-size: 26px;
-                        tip: root.playing ? "PAUSE  SPACE" : "PLAY  SPACE";
+                        tip: root.playing ? "PAUSE" : "PLAY";
+                        keys: ["SPACE"];
                         clicked => { root.play-pause(); }
                     }
-                    IconButton { shape: Icons.next; tip: "NEXT FRAME  →"; clicked => { root.step(true); } }
+                    IconButton { shape: Icons.next; tip: "NEXT FRAME"; keys: ["→"]; clicked => { root.step(true); } }
                 }
                 HorizontalLayout {
                     x: bar.width - self.width;
@@ -362,19 +394,21 @@ export component MainWindow inherits Window {
                     IconButton {
                         shape: root.large ? Icons.shrink : Icons.enlarge;
                         icon-size: 18px;
-                        tip: root.large ? "SMALLER VIDEO  F" : "LARGER VIDEO  F";
+                        tip: root.large ? "SMALLER VIDEO" : "LARGER VIDEO";
+                        keys: ["F"];
                         clicked => { root.enlarge(); }
                     }
                     Rectangle { width: 8px; }
-                    IconButton { shape: Icons.undo; tip: "UNDO  CTRL+Z"; enabled: root.can-undo; clicked => { root.undo(); } }
-                    IconButton { shape: Icons.redo; tip: "REDO  CTRL+SHIFT+Z"; enabled: root.can-redo; clicked => { root.redo(); } }
+                    IconButton { shape: Icons.undo; tip: "UNDO"; keys: ["CTRL", "Z"]; enabled: root.can-undo; clicked => { root.undo(); } }
+                    IconButton { shape: Icons.redo; tip: "REDO"; keys: ["CTRL", "SHIFT", "Z"]; enabled: root.can-redo; clicked => { root.redo(); } }
                     Rectangle { width: 8px; }
-                    IconButton { shape: Icons.start; tip: "START HERE  I"; clicked => { root.trim-start(); } }
-                    IconButton { shape: Icons.end; tip: "END HERE  O"; clicked => { root.trim-end(); } }
-                    IconButton { shape: Icons.split; tip: "SPLIT  CTRL+B"; clicked => { root.split(); } }
+                    IconButton { shape: Icons.start; tip: "START HERE"; keys: ["I"]; clicked => { root.trim-start(); } }
+                    IconButton { shape: Icons.end; tip: "END HERE"; keys: ["O"]; clicked => { root.trim-end(); } }
+                    IconButton { shape: Icons.split; tip: "SPLIT"; keys: ["CTRL", "B"]; clicked => { root.split(); } }
                     IconButton {
                         shape: root.selected-kept ? Icons.trash : Icons.restore;
-                        tip: root.selected-kept ? "REMOVE PIECE  DEL" : "RESTORE PIECE  DEL";
+                        tip: root.selected-kept ? "REMOVE PIECE" : "RESTORE PIECE";
+                        keys: ["DEL"];
                         clicked => { root.toggle-piece(); }
                     }
                     Rectangle { width: 10px; }
@@ -423,6 +457,32 @@ export component MainWindow inherits Window {
         tint-hover: Theme.good;
         tip: "UPDATE MOMENT";
         clicked => { root.update-open(); }
+    }
+
+    // The menu goes under its button, which closes it too. It is in the corner that
+    // stays free with the large video.
+    if root.menu: TouchArea { clicked => { root.menu = false; } }
+    if root.menu: Menu {
+        x: 14px;
+        y: 58px;
+        choose-color(index) => { root.choose-color(index); }
+        report => {
+            root.menu = false;
+            root.report-open();
+        }
+        about => {
+            root.menu = false;
+            root.about = true;
+        }
+    }
+    IconButton {
+        x: 14px;
+        y: 14px;
+        width: 38px;
+        height: 38px;
+        shape: root.menu ? Icons.close : Icons.settings;
+        tip: root.menu ? "CLOSE" : "SETTINGS";
+        clicked => { root.menu = !root.menu; }
     }
 
     if root.dragged >= 0: Rectangle {
@@ -491,10 +551,6 @@ export component MainWindow inherits Window {
     if root.about: About {
         version: root.version;
         close => { root.about = false; }
-        report => {
-            root.about = false;
-            root.report-open();
-        }
     }
 
     changed report => { if (!root.report) { keys.focus(); } }
@@ -522,18 +578,8 @@ export component MainWindow inherits Window {
         note := Label { width: 100%; height: 100%; text: root.message.to-uppercase(); }
     }
 
-    if Tip.text != "" && root.dragged < 0 && root.export-step == ExportStep.none: Rectangle {
-        x: max(6px, min(root.width - self.width - 6px, Tip.x - self.width / 2));
-        y: Tip.y > 40px ? Tip.y - self.height - 6px : Tip.y + 42px;
-        width: tip-text.preferred-width + 18px;
-        height: 28px;
-        border-radius: 7px;
-        background: Theme.raised;
-        border-width: 1px;
-        border-color: Theme.edge;
-        drop-shadow-blur: 12px;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-color: Theme.shadow;
-        tip-text := Label { width: 100%; height: 100%; text: Tip.text; size: 11px; }
+    if Tip.text != "" && !root.menu && root.dragged < 0 && root.export-step == ExportStep.none: TipBox {
+        x: round(max(6px, min(root.width - self.width - 6px, Tip.x - self.width / 2)) / 1px) * 1px;
+        y: Tip.y > 60px ? Tip.y - self.height - 6px : Tip.y + 42px;
     }
 }

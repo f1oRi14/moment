@@ -12,6 +12,11 @@ pub struct Settings {
     /// Where to export. Without one, next to the original video.
     pub folder: Option<PathBuf>,
     pub large_preview: bool,
+    /// How loud the preview is, from 0 to 1. Exporting ignores it.
+    pub volume: f32,
+    pub muted: bool,
+    /// Which of the palettes of the window.
+    pub color: i32,
 }
 
 impl Default for Settings {
@@ -20,6 +25,9 @@ impl Default for Settings {
             discord: true,
             folder: None,
             large_preview: false,
+            volume: 1.0,
+            muted: false,
+            color: 0,
         }
     }
 }
@@ -61,6 +69,7 @@ mod tests {
             br#"{"kind": "light", "discord_megabytes": 50, "large_preview": true}"#,
         );
         assert!(old.discord && old.large_preview);
+        assert_eq!((old.volume, old.muted, old.color), (1.0, false, 0));
         assert!(!Settings::parse(br#"{"discord": false}"#).discord);
     }
 }
