@@ -95,6 +95,13 @@ the ZIP. Some tests need a real clip or the internet and only run with `-- --ign
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code is organized, and
 [CONTRIBUTING.md](CONTRIBUTING.md) how to help.
 
+## Support
+
+moment is free and will stay free. If you like it, you can buy me a coffee on Cafecito, a
+site from Argentina that charges in Argentine pesos.
+
+[![Buy me a coffee on cafecito.app](https://cdn.cafecito.app/imgs/buttons/button_5.svg)](https://cafecito.app/f1ori14)
+
 ## License
 
 [MIT](LICENSE). The libraries, the fonts and FFmpeg have their own licenses, listed in

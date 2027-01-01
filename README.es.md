@@ -82,6 +82,12 @@ Si moment no abre, [abrí un issue](https://github.com/f1oRi14/moment/issues/new
 Está en el [README en inglés](README.md#build). Para colaborar, mirá
 [CONTRIBUTING.md](CONTRIBUTING.md); podés escribir en español.
 
+## Apoyar
+
+moment es gratis y va a seguir siéndolo. Si te sirve, me podés invitar un cafecito.
+
+[![Invitame un café en cafecito.app](https://cdn.cafecito.app/imgs/buttons/button_5.svg)](https://cafecito.app/f1ori14)
+
 ## Licencia
 
 [MIT](LICENSE). Las librerías, las fuentes y FFmpeg tienen sus propias licencias, listadas en
