@@ -12,6 +12,8 @@ Recorta, divide y une clips de juegos en Windows, y los deja livianos para Disco
 
 **[Descargar para Windows](https://github.com/f1oRi14/moment/releases/latest)** · [Read in English](README.md)
 
+[![Invitame un café en cafecito.app](https://cdn.cafecito.app/imgs/buttons/button_5.svg)](https://cafecito.app/f1ori14)
+
 ![La ventana de moment](docs/screenshot.png)
 
 </div>
@@ -84,9 +86,8 @@ Está en el [README en inglés](README.md#build). Para colaborar, mirá
 
 ## Apoyar
 
-moment es gratis y va a seguir siéndolo. Si te sirve, me podés invitar un cafecito.
-
-[![Invitame un café en cafecito.app](https://cdn.cafecito.app/imgs/buttons/button_5.svg)](https://cafecito.app/f1ori14)
+moment es gratis y va a seguir siéndolo. Si te sirve, me podés
+[invitar un cafecito](https://cafecito.app/f1ori14).
 
 ## Licencia
 
